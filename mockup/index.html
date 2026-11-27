@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ภาพตัดความคิด · มอคอัพ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Noto+Serif+Thai:wght@500;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<style>
+/* ───────── TOKENS ─────────
+   สี: ครีมเทา / น้ำตาลเข้ม / ทองหม่น ตามบรีฟ
+   สีสด "สงวนไว้ให้เส้นเชื่อม 3 ประเภทเท่านั้น" — ชั้นใช้ค่าน้ำหนักเทาอุ่น, อาคารใช้ลายแรเงา */
+:root{
+  --desk:#E7E5E0; --paper:#F2F0EB; --paper-2:#F7F6F2;
+  --ink:#2D2A25; --ink-2:#5C564C; --ink-3:#8F887C; --rule:rgba(45,42,37,.14); --rule-2:rgba(45,42,37,.28);
+  --gold:#8B6A3E;
+  --data:#2F5D7C;     /* ส่งข้อมูล  — ทึบ  — น้ำเงินพิมพ์เขียว */
+  --call:#8B6A3E;     /* เรียกใช้งาน — ประ  — ทองหม่น */
+  --handoff:#8A3B4A;  /* ส่งต่องาน  — จุด  — แดงเลือดนก */
+  --sans:"IBM Plex Sans Thai",system-ui,sans-serif;
+  --serif:"Cormorant Garamond","Noto Serif Thai",serif;
+  --serif-th:"Noto Serif Thai","Cormorant Garamond",serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--desk);color:var(--ink);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+kbd{font-family:var(--mono);font-size:10px;border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:3px;padding:0 4px;color:var(--ink-2);background:var(--paper-2)}
+
+.app{display:grid;grid-template-rows:56px 1fr;height:100vh}
+
+/* ───────── TOP BAR ───────── */
+.top{white-space:nowrap;display:flex;align-items:center;gap:20px;padding:0 18px;border-bottom:1px solid var(--rule-2);background:var(--paper)}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:228px}
+.brand b{font-family:var(--serif-th);font-weight:600;font-size:19px;letter-spacing:.01em}
+.brand span{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink-3)}
+.views{display:flex;border:1px solid var(--rule-2);border-radius:4px;overflow:hidden;background:var(--paper-2)}
+.views button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:7px 14px;border-right:1px solid var(--rule)}
+.views button:last-child{border-right:0}
+.views button .en{font-family:var(--serif);font-style:italic;font-size:15px;color:var(--ink-3)}
+.views button svg{width:18px;height:18px;stroke:var(--ink-2);fill:none;stroke-width:1.2}
+.views button.on{background:var(--ink);color:var(--paper)}
+.views button.on .en{color:#C9B48F}
+.views button.on svg{stroke:var(--paper)}
+.views button.on kbd{background:transparent;color:#C9B48F;border-color:#6b6255}
+.spacer{flex:1}
+.chip{max-width:320px;overflow:hidden;display:none;align-items:center;gap:8px;padding:5px 10px 5px 12px;border:1px solid var(--gold);color:var(--gold);border-radius:20px;font-size:12px;background:rgba(139,106,62,.07)}
+.chip.on{display:flex}
+#focusName{overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.top>*{flex-shrink:0}.top .spacer{flex-shrink:1}
+.chip button{border:0;background:none;color:var(--gold);padding:0 2px}
+.tbtn{border:1px solid var(--rule-2);background:var(--paper-2);border-radius:4px;padding:6px 12px;font-size:13px;display:flex;align-items:center;gap:6px}
+.tbtn:hover{border-color:var(--ink-2)}
+.tbtn[hidden]{display:none}
+.mock{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3);border:1px dashed var(--rule-2);padding:3px 7px;border-radius:3px}
+
+/* ───────── MAIN ───────── */
+.main{display:grid;grid-template-columns:248px 1fr;min-height:0;position:relative}
+.side{border-right:1px solid var(--rule-2);background:var(--paper);overflow:auto;padding:18px 16px 24px}
+.side h3{font-family:var(--serif-th);font-weight:600;font-size:14px;margin:0 0 2px;display:flex;justify-content:space-between;align-items:baseline}
+.side h3 small{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--ink-3);letter-spacing:.08em}
+.side .hint{font-size:11.5px;color:var(--ink-3);margin:0 0 10px;line-height:1.5}
+.side section{margin-bottom:26px}
+.lrow{display:grid;grid-template-columns:22px 12px 1fr auto;align-items:center;gap:8px;padding:7px 8px;border-radius:4px;cursor:pointer;border:1px solid transparent}
+.lrow:hover{background:rgba(45,42,37,.04)}
+.lrow.on{background:var(--paper-2);border-color:var(--rule-2)}
+.lrow .no{font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.lrow .sw{width:12px;height:12px;border-radius:2px}
+.lrow .nm{font-family:var(--serif);font-size:16px;font-weight:500;outline:none}
+.lrow .ct{font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.addbtn{width:100%;margin-top:6px;border:1px dashed var(--rule-2);background:none;border-radius:4px;padding:6px;font-size:12px;color:var(--ink-2)}
+.addbtn:hover{border-color:var(--ink-2);color:var(--ink)}
+.grow{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:6px 8px}
+.grow svg{width:20px;height:14px}
+.grow .nm{font-size:13px}
+.grow .ct{font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.leg{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:5px 8px}
+.leg svg{width:44px;height:10px}
+.leg b{font-weight:500;font-size:13px}
+.leg span{display:block;font-size:11px;color:var(--ink-3)}
+
+.center{display:grid;grid-template-rows:1fr auto;min-height:0;min-width:0}
+.stage{position:relative;min-height:0;overflow:hidden;
+  background-color:var(--desk);
+  background-image:linear-gradient(rgba(45,42,37,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(45,42,37,.045) 1px,transparent 1px);
+  background-size:24px 24px}
+.view{position:absolute;inset:0;display:none}
+.view.on{display:block}
+#axon canvas{display:block}
+#css2d{position:absolute;inset:0;pointer-events:none;z-index:0}
+.stage{isolation:isolate}
+.view svg.sheet{width:100%;height:100%;display:block}
+
+/* title block — มุมขวาล่างแบบแผ่นงานสถาปัตย์: บอกว่ากำลังดูแผ่นไหน */
+.tblock{position:absolute;right:16px;bottom:12px;background:var(--paper-2);border:1px solid var(--ink);font-family:var(--mono);font-size:10px;display:flex;align-items:stretch;pointer-events:none;z-index:2}
+.tblock div{padding:5px 9px;border-right:1px solid var(--rule-2);display:flex;align-items:center;gap:6px}
+.tblock div:last-child{border-right:0}
+.tblock .k{color:var(--ink-3);letter-spacing:.08em}
+.tblock .ttl{font-family:var(--serif-th);font-size:13px;font-weight:600;background:var(--ink);color:var(--paper)}
+.view svg.sheet{height:calc(100% - 44px)}
+#plan svg.sheet{width:calc(100% - 150px)}
+.vhint{position:absolute;left:16px;bottom:14px;z-index:2;font-size:11.5px;color:var(--ink-3);background:rgba(242,240,235,.85);padding:4px 8px;border-radius:3px;pointer-events:none}
+
+/* floor key — ผังชั้นย่อในแปลน บอกตำแหน่งชั้นที่ดูอยู่ในกองชั้นทั้งหมด */
+.fkey{position:absolute;right:16px;top:16px;background:var(--paper-2);border:1px solid var(--rule-2);padding:8px;border-radius:3px;display:flex;flex-direction:column;gap:3px}
+.fkey .t{font-family:var(--mono);font-size:9.5px;color:var(--ink-3);letter-spacing:.1em;margin-bottom:3px}
+.fkey button{display:grid;grid-template-columns:22px 1fr;align-items:center;gap:6px;border:1px solid var(--rule-2);background:var(--paper);padding:2px 8px 2px 4px;font-size:11px;text-align:left;border-radius:2px;width:120px}
+.fkey button span{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+.fkey button.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.fkey button.on span{color:#C9B48F}
+
+/* ───────── 3D labels ───────── */
+.tl{pointer-events:auto;cursor:pointer;font-size:11.5px;line-height:1.25;background:var(--paper-2);border:1px solid var(--rule-2);border-left:3px solid var(--ink);padding:3px 7px;border-radius:2px;white-space:nowrap;transform:translateY(-16px);box-shadow:0 1px 0 rgba(45,42,37,.06);transition:opacity .2s}
+.tl:hover{border-color:var(--ink)}
+.tl.sel{background:var(--ink);color:var(--paper)}
+.tl.dim{opacity:.18}
+.tl .hl{color:var(--gold);margin-left:4px}
+.ll{font-family:var(--mono);font-size:10.5px;color:var(--ink-2);letter-spacing:.06em;white-space:nowrap;transform:translateX(-100%)}
+.ll b{font-family:var(--serif);font-size:16px;font-weight:600;color:var(--ink);letter-spacing:0;margin-left:6px}
+.bl{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--ink);white-space:nowrap;background:var(--desk);padding:1px 5px;border:1px solid var(--ink)}
+
+/* ───────── SVG (plan / section) ───────── */
+.sheet text{font-family:var(--sans)}
+.sheet text:not([fill]){fill:var(--ink)}
+.sheet .mono{font-family:var(--mono)}
+.sheet .serif{font-family:var(--serif)}
+.card{cursor:grab}
+.card rect.b{fill:var(--paper-2);stroke:var(--ink);stroke-width:1}
+.card.free rect.b{stroke-dasharray:4 3}
+.card.sel rect.b{fill:var(--ink)}
+.card.sel text{fill:var(--paper)}
+.card.sel text.meta{fill:#C9B48F}
+.card .handle{fill:var(--paper-2);stroke:var(--ink);stroke-width:1;cursor:crosshair;opacity:0;transition:opacity .15s}
+.card:hover .handle{opacity:1}
+.dim{opacity:.13;transition:opacity .2s}
+.riser{cursor:pointer}
+.riser:hover rect{stroke-width:1.6}
+.lk{fill:none;stroke-width:2}
+.lk.data{stroke:var(--data)}
+.lk.call{stroke:var(--call);stroke-dasharray:9 6}
+.lk.handoff{stroke:var(--handoff);stroke-dasharray:.5 6;stroke-linecap:round;stroke-width:3}
+.droptarget{outline:2px dashed var(--gold);outline-offset:-10px}
+
+/* ───────── TRAY (โต๊ะร่าง) ───────── */
+.tray{border-top:1px solid var(--rule-2);background:var(--paper);display:grid;grid-template-columns:320px 1fr;min-height:0}
+.pour{padding:14px 16px;border-right:1px solid var(--rule)}
+.pour label{display:flex;justify-content:space-between;font-family:var(--serif-th);font-weight:600;font-size:14px;margin-bottom:8px}
+.pour label small{font-family:var(--sans);font-weight:400;font-size:11.5px;color:var(--ink-3)}
+.pour .in{display:flex;align-items:center;border:1px solid var(--ink);background:var(--paper-2);border-radius:4px;padding:0 10px}
+.pour input{flex:1;border:0;background:none;font:inherit;font-size:15px;padding:11px 0;outline:none;color:var(--ink)}
+.pour input::placeholder{color:var(--ink-3)}
+.pour p{margin:8px 0 0;font-size:11.5px;color:var(--ink-3)}
+.drafts{padding:14px 16px 16px;min-width:0}
+.drafts .hd{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.drafts .hd b{font-family:var(--serif-th);font-weight:600;font-size:14px}
+.drafts .hd span{font-size:11.5px;color:var(--ink-3)}
+.pile{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 6px}
+/* เศษกระดาษลอกลาย: เอียงเล็กน้อย = "ยังไม่ได้จัด" ต่างจากการ์ดในแปลนที่ตั้งตรงตามกริด */
+.scrap{flex:0 0 auto;width:190px;min-height:62px;background:rgba(250,249,245,.9);border:1px solid var(--rule-2);padding:8px 10px;font-size:13px;line-height:1.4;cursor:grab;box-shadow:0 2px 0 rgba(45,42,37,.05);transition:transform .15s,box-shadow .15s}
+.scrap:nth-child(3n+1){transform:rotate(-1.2deg)}
+.scrap:nth-child(3n+2){transform:rotate(.8deg)}
+.scrap:nth-child(3n){transform:rotate(-.4deg)}
+.scrap:hover{transform:rotate(0) translateY(-2px);box-shadow:0 4px 10px rgba(45,42,37,.1)}
+.scrap .id{display:block;font-family:var(--mono);font-size:9.5px;color:var(--ink-3);margin-bottom:3px;letter-spacing:.08em}
+.scrap.new{animation:drop .5s cubic-bezier(.2,.9,.3,1.2)}
+.scrap.sel{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+@keyframes drop{from{opacity:0;transform:translateY(-24px) rotate(-4deg)}to{opacity:1}}
+
+/* ───────── BLUEPRINT PANEL (แบบพิมพ์เขียว) ───────── */
+.bp{position:absolute;top:0;right:0;bottom:0;width:384px;background:var(--paper-2);border-left:1px solid var(--ink);transform:translateX(100%);transition:transform .28s cubic-bezier(.3,.8,.3,1);display:flex;flex-direction:column;z-index:5;box-shadow:-12px 0 30px rgba(45,42,37,.08)}
+.bp.on{transform:none}
+.main.panel .center{margin-right:384px}
+.main.panel .vhint{display:none}
+.center{transition:margin .28s}
+.bp .hdr{padding:14px 18px 14px;border-bottom:1px solid var(--ink);background:var(--paper)}
+.bp .row1{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3)}
+.bp .row1 button{border:0;background:none;font-size:18px;color:var(--ink-2);line-height:1;padding:0 2px}
+.bp h2{font-family:var(--serif-th);font-weight:600;font-size:21px;line-height:1.35;margin:8px 0 10px;outline:none}
+.coord{display:flex;gap:0;font-size:12px;border:1px solid var(--rule-2);border-radius:3px;overflow:hidden;width:max-content}
+.coord span{padding:4px 9px;border-right:1px solid var(--rule-2)}
+.coord span:last-child{border-right:0}
+.coord em{font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--ink-3);margin-right:6px;letter-spacing:.08em}
+.bp .body{overflow:auto;padding:4px 18px 24px}
+.fld{padding:12px 0;border-bottom:1px solid var(--rule)}
+.fld .k{font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--ink-3);display:flex;gap:8px;margin-bottom:4px}
+.fld .k b{font-family:var(--sans);font-weight:500;font-size:12px;color:var(--ink-2);letter-spacing:0}
+.fld .v{font-size:13.5px;line-height:1.6;outline:none;border-radius:2px;padding:2px 4px;margin:0 -4px;min-height:1.6em}
+.fld .v:focus{background:#fff;box-shadow:0 0 0 1px var(--rule-2)}
+.fld .v:empty::before{content:attr(data-ph);color:var(--ink-3);font-style:italic}
+.hot{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--gold);border-radius:4px;padding:9px 12px;text-decoration:none;color:var(--ink);background:rgba(139,106,62,.06)}
+.hot:hover{background:rgba(139,106,62,.14)}
+.hot small{display:block;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.hot .arr{font-size:18px;color:var(--gold)}
+.conns{list-style:none;margin:6px 0 0;padding:0}
+.conns li{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;padding:8px 6px;border-radius:3px;cursor:pointer}
+.conns li:hover{background:rgba(45,42,37,.05)}
+.conns svg{width:40px;height:10px}
+.conns .t{font-size:13px}
+.conns .s{font-size:11px;color:var(--ink-3)}
+.conns .dir{font-family:var(--mono);font-size:10px;color:var(--ink-3)}
+
+/* link-type picker */
+.picker{position:fixed;z-index:20;background:var(--paper-2);border:1px solid var(--ink);border-radius:4px;padding:6px;display:none;box-shadow:0 8px 24px rgba(45,42,37,.18)}
+.picker.on{display:block}
+.picker .h{font-size:11px;color:var(--ink-3);padding:2px 8px 6px}
+.picker button{display:grid;grid-template-columns:44px auto;gap:10px;align-items:center;width:100%;border:0;background:none;padding:6px 8px;border-radius:3px;text-align:left;font-size:13px}
+.picker button:hover{background:var(--paper)}
+.picker svg{width:44px;height:10px}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:4px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><b>ภาพตัดความคิด</b><span>THOUGHT SECTION</span></div>
+    <nav class="views" id="views">
+      <button data-v="axon"><svg viewBox="0 0 20 20"><path d="M10 3l7 3.5-7 3.5-7-3.5z"/><path d="M3 10l7 3.5 7-3.5"/><path d="M3 13.5l7 3.5 7-3.5"/></svg>ภาพรวม <span class="en">Axon</span> <kbd>1</kbd></button>
+      <button data-v="plan"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14"/><path d="M3 9h7v8M10 3v3"/></svg>แปลน <span class="en">Plan</span> <kbd>2</kbd></button>
+      <button data-v="section"><svg viewBox="0 0 20 20"><path d="M3 4h14M3 9h14M3 14h14M3 17h14"/><path d="M5 4v13M15 4v13"/></svg>ภาพตัด <span class="en">Section</span> <kbd>3</kbd></button>
+    </nav>
+    <div class="spacer"></div>
+    <div class="chip" id="focusChip">โหมดโฟกัส · <span id="focusName"></span><button id="focusOff" title="ออกจากโฟกัส (Esc)">✕</button></div>
+    <button class="tbtn" id="foldBtn">⇕ <span>หุบชั้น</span></button>
+    <button class="tbtn" id="exportBtn" title="ส่งออกเป็นไฟล์ .json">ส่งออก .json</button>
+    <span class="mock">มอคอัพ · ข้อมูลจำลอง</span>
+  </header>
+
+  <div class="main">
+    <aside class="side">
+      <section>
+        <h3>ชั้นความคิด <small>แม่แบบ B</small></h3>
+        <p class="hint">ตั้งชื่อ เพิ่ม หรือลบชั้นได้เอง · ดับเบิลคลิกชื่อเพื่อแก้</p>
+        <div id="layerList"></div>
+        <button class="addbtn" id="addLayer">+ เพิ่มชั้น</button>
+      </section>
+      <section>
+        <h3>อาคาร <small>กลุ่มแนวราบ</small></h3>
+        <p class="hint">บริษัทหรือโปรแกรม · ผังพื้นทะลุทุกชั้น</p>
+        <div id="groupList"></div>
+        <button class="addbtn" id="addGroup">+ เพิ่มอาคาร</button>
+      </section>
+      <section>
+        <h3>เส้นเชื่อม</h3>
+        <p class="hint">ลากจากจุดวงกลมขอบการ์ดในแปลน ไปวางบนอีกการ์ด</p>
+        <div id="legend"></div>
+      </section>
+    </aside>
+
+    <div class="center">
+      <div class="stage" id="stage">
+        <div class="view" id="axon"><div id="css2d"></div></div>
+        <div class="view" id="plan"><svg class="sheet" id="planSvg"></svg><div class="fkey" id="fkey"></div></div>
+        <div class="view" id="section"><svg class="sheet" id="secSvg"></svg></div>
+        <div class="tblock" id="tblock"></div>
+        <div class="vhint" id="vhint"></div>
+      </div>
+
+      <div class="tray">
+        <div class="pour">
+          <label>เทความคิด <small><kbd>N</kbd> หรือ <kbd>/</kbd> เพื่อพิมพ์</small></label>
+          <div class="in"><input id="quick" placeholder="พิมพ์สิ่งที่คิดอยู่… แล้วกด Enter" autocomplete="off"></div>
+          <p>ไม่ต้องเลือกชั้น ไม่ต้องกรอกอะไรเพิ่ม · ตกลงโต๊ะร่างทันที</p>
+        </div>
+        <div class="drafts">
+          <div class="hd"><b>โต๊ะร่าง</b><span id="draftCount"></span></div>
+          <div class="pile" id="pile"></div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="bp" id="bp"></aside>
+  </div>
+</div>
+<div class="picker" id="picker"></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+
+/* ═════════ ข้อมูลจำลอง (รูปร่างตรงกับ Workspace ในแผน หัวข้อ 4) ═════════ */
+const LINK = {
+  data:    { th:'ส่งข้อมูล',  en:'data',    color:'#2F5D7C', pattern:'ทึบ' },
+  call:    { th:'เรียกใช้งาน', en:'call',    color:'#8B6A3E', pattern:'ประ' },
+  handoff: { th:'ส่งต่องาน',  en:'handoff', color:'#8A3B4A', pattern:'จุด' },
+};
+const RAMP = ['#3F3A33','#5E564A','#7D7466','#9A9183','#B2AA9C','#C6BFB2','#D3CDC2'];
+const W = {
+  version:1, name:'ตัวอย่าง · ระบบงานก่อสร้าง',
+  layers:[
+    {id:'L1',name:'Program', color:RAMP[0],order:0},
+    {id:'L2',name:'Workflow',color:RAMP[1],order:1},
+    {id:'L3',name:'Feature', color:RAMP[2],order:2},
+    {id:'L4',name:'Function',color:RAMP[3],order:3},
+    {id:'L5',name:'Data',    color:RAMP[4],order:4},
+  ],
+  groups:[
+    {id:'G1',name:'Project Hub', hatch:'diag', x:4, y:4,w:28,h:40},
+    {id:'G2',name:'Procurement', hatch:'dots', x:36,y:4,w:28,h:40},
+    {id:'G3',name:'Site Control',hatch:'horiz',x:68,y:4,w:28,h:40},
+  ],
+  thoughts:[
+    {id:'TS-01',title:'ระบบบริหารโครงการก่อสร้าง',layerId:'L1',groupId:'G1',x:18,y:18,
+      origin:'ทุกโครงการตอนนี้กระจายอยู่ใน LINE กับ Excel คนละไฟล์',tools:'',howTo:''},
+    {id:'TS-02',title:'ระบบจัดซื้อวัสดุครบวงจร',layerId:'L1',groupId:'G2',x:50,y:24,
+      origin:'ราคาวัสดุแต่ละไซต์ต่างกันจนคุมงบไม่ได้',tools:'',howTo:''},
+    {id:'TS-03',title:'คุมหน้างานแบบเรียลไทม์',layerId:'L1',groupId:'G3',x:82,y:30,
+      origin:'',tools:'',howTo:''},
+    {id:'TS-04',title:'อนุมัติแบบก่อนก่อสร้าง',layerId:'L2',groupId:'G1',x:18,y:28,
+      origin:'แบบแก้หลายรอบ หน้างานใช้แบบผิดเวอร์ชัน',tools:'Google Drive, LINE',howTo:'สถาปนิกอัปโหลด → ผู้จัดการโครงการกดอนุมัติ → ล็อกเวอร์ชัน'},
+    {id:'TS-05',title:'ขอซื้อ → อนุมัติ → สั่งซื้อ',layerId:'L2',groupId:'G2',x:50,y:16,
+      origin:'ใบขอซื้อตอนนี้เป็นกระดาษ เดินเรื่อง 3 วัน',tools:'Google Form, Google Sheets',howTo:'โฟร์แมนเปิดใบขอซื้อจากมือถือ ผจก. อนุมัติในแชต ฝ่ายจัดซื้อออก PO'},
+    {id:'TS-06',title:'รับของเข้าหน้างาน',layerId:'L2',groupId:'G3',x:82,y:22,
+      origin:'ของมาไม่ครบแต่ไม่มีใครเช็กกับ PO',tools:'',howTo:''},
+    {id:'TS-07',title:'ถอดปริมาณ BOQ จากแบบ',layerId:'L3',groupId:'G2',x:50,y:34,
+      origin:'ทีมประมาณราคาถอดแบบมือ ใช้เวลาหลายวันต่อโครงการ',tools:'AutoCAD, Excel',howTo:'เปิดแบบที่อนุมัติแล้ว เลือกหมวดงาน ระบบสรุปปริมาณเป็นตาราง',
+      hotlink:'https://www.figma.com/'},
+    {id:'TS-08',title:'ถ่ายรูปหน้างานพร้อมพิกัด',layerId:'L3',groupId:'G3',x:82,y:14,
+      origin:'รูปในกลุ่ม LINE หาย ไม่รู้ว่าถ่ายจุดไหน',tools:'กล้องมือถือ',howTo:'ถ่ายแล้วแท็กโซนในแปลนอัตโนมัติ'},
+    {id:'TS-09',title:'แดชบอร์ดความคืบหน้า',layerId:'L3',groupId:'G1',x:18,y:36,
+      origin:'ผู้บริหารอยากเห็นทุกไซต์ในหน้าเดียว',tools:'Looker Studio',howTo:''},
+    {id:'TS-10',title:'คำนวณปริมาณวัสดุ',layerId:'L4',groupId:'G2',x:50,y:22,
+      origin:'สูตรเผื่อเศษวัสดุอยู่ในหัวช่างอาวุโส',tools:'Excel',howTo:'ปริมาณจาก BOQ × อัตราเผื่อ × ราคาต่อหน่วย'},
+    {id:'TS-11',title:'สรุปรายงานประจำวันด้วย AI',layerId:'L4',groupId:'G3',x:82,y:34,
+      origin:'โฟร์แมนไม่มีเวลาเขียนรายงาน',tools:'Claude, Faster-Whisper',howTo:'พูดสรุปท้ายวัน + รูปของวันนั้น → ได้รายงานสั้น 5 บรรทัด'},
+    {id:'TS-12',title:'ฐานราคาวัสดุกลาง',layerId:'L5',groupId:'G2',x:50,y:28,
+      origin:'ราคากลางจากซัพพลายเออร์ 12 เจ้า',tools:'Google Sheets',howTo:'อัปเดตทุกวันจันทร์',
+      hotlink:'https://docs.google.com/spreadsheets/'},
+    {id:'TS-13',title:'คลังรูปหน้างาน',layerId:'L5',groupId:'G3',x:82,y:18,
+      origin:'',tools:'Google Drive',howTo:''},
+    {id:'TS-14',title:'ไทม์ไลน์โครงการ',layerId:'L5',groupId:'G1',x:18,y:26,
+      origin:'',tools:'',howTo:''},
+    {id:'TS-15',title:'มาตรฐานตั้งชื่อไฟล์แบบ',layerId:'L4',groupId:null,x:50,y:52,
+      origin:'ใช้ร่วมกันทุกบริษัท จึงไม่สังกัดอาคารไหน',tools:'',howTo:''},
+    /* บนโต๊ะร่าง (layerId = null) */
+    {id:'D-01',title:'ให้ซัพพลายเออร์เสนอราคาผ่าน LINE OA',layerId:null,groupId:null,x:0,y:0},
+    {id:'D-02',title:'ต่อ Wispr Flow ตอนพูดในรถ',layerId:null,groupId:null,x:0,y:0},
+    {id:'D-03',title:'สัญญาผู้รับเหมาช่วงควรเก็บที่ไหน?',layerId:null,groupId:null,x:0,y:0},
+    {id:'D-04',title:'ดัชนีเสี่ยงงานล่าช้า',layerId:null,groupId:null,x:0,y:0},
+  ],
+  links:[
+    {id:'K1',from:'TS-04',to:'TS-05',type:'handoff',note:'แบบอนุมัติแล้ว ส่งต่อให้จัดซื้อเปิดใบขอซื้อ'},
+    {id:'K2',from:'TS-05',to:'TS-07',type:'call',   note:'ตอนเปิดใบขอซื้อ เรียกถอด BOQ'},
+    {id:'K3',from:'TS-07',to:'TS-10',type:'call',   note:'ถอดแบบแล้วเรียกคำนวณปริมาณ'},
+    {id:'K4',from:'TS-12',to:'TS-10',type:'data',   note:'ส่งราคาต่อหน่วยให้คำนวณ'},
+    {id:'K5',from:'TS-05',to:'TS-06',type:'handoff',note:'สั่งซื้อแล้ว ส่งต่อให้หน้างานรอรับของ'},
+    {id:'K6',from:'TS-08',to:'TS-13',type:'data',   note:'รูปพร้อมพิกัดเก็บเข้าคลัง'},
+    {id:'K7',from:'TS-13',to:'TS-11',type:'data',   note:'ดึงรูปของวันนั้นมาสรุป'},
+    {id:'K8',from:'TS-11',to:'TS-09',type:'data',   note:'สรุปรายวันขึ้นแดชบอร์ด'},
+  ],
+};
+
+/* ═════════ state & helpers ═════════ */
+const S = { view:'axon', planLayer:'L3', sel:null, expanded:true, dirty3d:true };
+const $ = s => document.querySelector(s);
+const L = id => W.layers.find(l=>l.id===id);
+const G = id => W.groups.find(g=>g.id===id);
+const T = id => W.thoughts.find(t=>t.id===id);
+const layersSorted = () => [...W.layers].sort((a,b)=>a.order-b.order);
+const placed = () => W.thoughts.filter(t=>t.layerId);
+const linksOf = id => W.links.filter(k=>k.from===id||k.to===id);
+const related = () => { if(!S.sel) return null; const s=new Set([S.sel]); linksOf(S.sel).forEach(k=>{s.add(k.from);s.add(k.to)}); return s; };
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const lvl = l => 'L'+(l.order+1);
+const groupAt = (x,y) => W.groups.find(g=>x>=g.x&&x<=g.x+g.w&&y>=g.y&&y<=g.y+g.h)?.id ?? null;
+let toastT; const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); };
+
+/* ตัวอย่างลายเส้น — ใช้ซ้ำใน legend / picker / panel */
+const lineSample = (type,w=44) => {
+  const d = {data:'', call:'stroke-dasharray="7 4"', handoff:'stroke-dasharray=".5 5" stroke-linecap="round" stroke-width="3"'}[type];
+  return `<svg viewBox="0 0 ${w} 10"><line x1="2" y1="5" x2="${w-8}" y2="5" stroke="${LINK[type].color}" stroke-width="2" ${d}/><path d="M${w-9} 1.5L${w-2} 5L${w-9} 8.5z" fill="${LINK[type].color}"/></svg>`;
+};
+const hatchDefs = () => `
+  <pattern id="h-diag" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#2D2A25" stroke-opacity=".13" stroke-width="1"/></pattern>
+  <pattern id="h-dots" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="4.5" cy="4.5" r=".9" fill="#2D2A25" fill-opacity=".2"/></pattern>
+  <pattern id="h-horiz" width="8" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="3.5" x2="8" y2="3.5" stroke="#2D2A25" stroke-opacity=".12" stroke-width="1"/></pattern>
+  ${Object.keys(LINK).map(k=>`<marker id="m-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${LINK[k].color}"/></marker>`).join('')}`;
+
+/* ═════════ side panels ═════════ */
+function renderSide(){
+  $('#layerList').innerHTML = layersSorted().map(l=>{
+    const n = W.thoughts.filter(t=>t.layerId===l.id).length;
+    return `<div class="lrow ${S.view==='plan'&&S.planLayer===l.id?'on':''}" data-l="${l.id}">
+      <span class="no">${lvl(l)}</span><span class="sw" style="background:${l.color}"></span>
+      <span class="nm">${esc(l.name)}</span><span class="ct">${n}</span></div>`;
+  }).join('');
+  $('#groupList').innerHTML = W.groups.map(g=>{
+    const n = W.thoughts.filter(t=>t.groupId===g.id).length;
+    return `<div class="grow"><svg viewBox="0 0 20 14"><defs>${hatchDefs()}</defs><rect x=".5" y=".5" width="19" height="13" fill="url(#h-${g.hatch})" stroke="#2D2A25" stroke-dasharray="3 2"/></svg><span class="nm">${esc(g.name)}</span><span class="ct">${n}</span></div>`;
+  }).join('');
+  $('#legend').innerHTML = Object.entries(LINK).map(([k,v])=>`<div class="leg">${lineSample(k)}<div><b>${v.th}</b><span>${v.en} · เส้น${v.pattern}</span></div></div>`).join('');
+}
+$('#layerList').addEventListener('click',e=>{
+  const r=e.target.closest('.lrow'); if(!r) return;
+  S.planLayer=r.dataset.l; setView('plan');
+});
+$('#layerList').addEventListener('dblclick',e=>{
+  const nm=e.target.closest('.nm'); if(!nm) return;
+  const id=nm.closest('.lrow').dataset.l; nm.contentEditable=true; nm.focus();
+  document.getSelection().selectAllChildren(nm);
+  const done=()=>{ nm.contentEditable=false; L(id).name=nm.textContent.trim()||L(id).name; S.dirty3d=true; renderAll(); };
+  nm.addEventListener('blur',done,{once:true});
+  nm.addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ev.preventDefault();nm.blur();} });
+});
+$('#addLayer').onclick=()=>{
+  const name=prompt('ชื่อชั้นใหม่ (จะต่อท้ายล่างสุด)','Integration'); if(!name) return;
+  const order=W.layers.length; W.layers.push({id:'L'+Date.now(),name,color:RAMP[Math.min(order,RAMP.length-1)],order});
+  S.dirty3d=true; renderAll(); toast(`เพิ่มชั้น “${name}” แล้ว · ชั้นไม่จำกัดจำนวน`);
+};
+$('#addGroup').onclick=()=>toast('มอคอัพ: วาดผังอาคารใหม่บนแปลน — จะทำในตัวจริง');
+
+/* ═════════ tray (โต๊ะร่าง) + เทความคิด ═════════ */
+function renderTray(newId){
+  const d = W.thoughts.filter(t=>!t.layerId);
+  $('#draftCount').textContent = `${d.length} ความคิดที่ยังไม่จัด · ลากขึ้นแปลนเพื่อวางลงชั้น`;
+  $('#pile').innerHTML = d.slice().reverse().map(t=>`<div class="scrap ${t.id===newId?'new':''} ${S.sel===t.id?'sel':''}" draggable="true" data-id="${t.id}"><span class="id">${t.id}</span>${esc(t.title)}</div>`).join('');
+}
+let draftN = 5;
+$('#quick').addEventListener('keydown',e=>{
+  if(e.key==='Enter' && e.target.value.trim()){
+    const id='D-'+String(draftN++).padStart(2,'0');
+    W.thoughts.push({id,title:e.target.value.trim(),layerId:null,groupId:null,x:0,y:0,createdAt:Date.now()});
+    e.target.value=''; renderTray(id); renderSide();
+  }
+  if(e.key==='Escape') e.target.blur();
+});
+$('#pile').addEventListener('click',e=>{ const c=e.target.closest('.scrap'); if(c) select(c.dataset.id); });
+$('#pile').addEventListener('dragstart',e=>{ const c=e.target.closest('.scrap'); if(c){ e.dataTransfer.setData('text/plain',c.dataset.id); e.dataTransfer.effectAllowed='move'; }});
+$('#stage').addEventListener('dragover',e=>{ e.preventDefault(); $('#stage').classList.add('droptarget'); });
+$('#stage').addEventListener('dragleave',()=>$('#stage').classList.remove('droptarget'));
+$('#stage').addEventListener('drop',e=>{
+  e.preventDefault(); $('#stage').classList.remove('droptarget');
+  const id=e.dataTransfer.getData('text/plain'); const t=T(id); if(!t) return;
+  if(S.view!=='plan'){ toast('สลับไปแปลน (กด 2) แล้ววางลงชั้นที่ต้องการ'); return; }
+  const p=svgPoint($('#planSvg'),e.clientX,e.clientY);
+  t.layerId=S.planLayer; t.x=p.x/10; t.y=p.y/10; t.groupId=groupAt(t.x,t.y);
+  S.dirty3d=true; renderAll(); select(id);
+  toast(`วาง “${t.title}” ลงชั้น ${L(t.layerId).name}${t.groupId?' · อาคาร '+G(t.groupId).name:''}`);
+});
+
+/* ═════════ PLAN (SVG) ═════════ */
+const CW=184, CH=50; // ขนาดการ์ด (หน่วย svg; 1 หน่วยแผ่น = 10)
+function svgPoint(svg,cx,cy){ const p=svg.createSVGPoint(); p.x=cx; p.y=cy; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+function edgePt(a,b){ // จุดบนขอบการ์ด a ที่หันไปหา b
+  const dx=b.x-a.x, dy=b.y-a.y; const sx=Math.abs(dx)/(CW/2+6), sy=Math.abs(dy)/(CH/2+6); const s=Math.max(sx,sy)||1;
+  return {x:a.x+dx/s, y:a.y+dy/s};
+}
+function renderPlan(){
+  const svg=$('#planSvg'); const lay=L(S.planLayer); const rel=related();
+  const ts=W.thoughts.filter(t=>t.layerId===lay.id);
+  const P=t=>({x:t.x*10,y:t.y*10});
+  let h=`<defs>${hatchDefs()}
+    <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#2D2A25" stroke-opacity=".06"/></pattern>
+    <pattern id="grid5" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#2D2A25" stroke-opacity=".12"/></pattern></defs>`;
+  // แผ่นชั้น
+  h+=`<rect x="0" y="0" width="1000" height="600" fill="#F7F6F2" stroke="#2D2A25" stroke-width="1.2"/>
+      <rect x="0" y="0" width="1000" height="600" fill="url(#grid)"/><rect x="0" y="0" width="1000" height="600" fill="url(#grid5)"/>`;
+  // ชื่อแผ่น
+  h+=`<text x="0" y="-16" class="mono" font-size="11" fill="#8F887C" letter-spacing="1.5">${lvl(lay)} · แปลนชั้น</text>
+      <text x="96" y="-14" class="serif" font-size="22" font-weight="600">${esc(lay.name)}</text>
+      <text x="1000" y="-16" class="mono" font-size="10.5" fill="#8F887C" text-anchor="end">${ts.length} ความคิด · ลากการ์ดเพื่อย้าย · ลากจุด ○ เพื่อเชื่อม</text>`;
+  // โซนอาคาร
+  W.groups.forEach(g=>{
+    h+=`<g><rect x="${g.x*10}" y="${g.y*10}" width="${g.w*10}" height="${g.h*10}" fill="url(#h-${g.hatch})" stroke="#2D2A25" stroke-width="1" stroke-dasharray="6 4"/>
+      <rect x="${g.x*10}" y="${g.y*10}" width="${g.w*10}" height="22" fill="#2D2A25"/>
+      <text x="${g.x*10+10}" y="${g.y*10+15}" class="mono" font-size="10.5" letter-spacing="2" fill="#F2F0EB">${esc(g.name.toUpperCase())}</text></g>`;
+  });
+  h+=`<text x="16" y="${46*10+26}" class="mono" font-size="10" fill="#8F887C" letter-spacing="1.5">นอกอาคาร · ใช้ร่วมกัน</text>
+      <line x1="0" y1="${46*10}" x2="1000" y2="${46*10}" stroke="#2D2A25" stroke-opacity=".15" stroke-dasharray="2 4"/>`;
+  // เส้นในชั้นเดียวกัน
+  W.links.forEach(k=>{
+    const a=T(k.from), b=T(k.to); if(a.layerId!==lay.id||b.layerId!==lay.id) return;
+    const pa=edgePt(P(a),P(b)), pb=edgePt(P(b),P(a));
+    const dim = rel && !(rel.has(a.id)&&rel.has(b.id)&&(a.id===S.sel||b.id===S.sel)) ? 'dim':'';
+    h+=`<path class="lk ${k.type} ${dim}" d="M${pa.x} ${pa.y}L${pb.x} ${pb.y}" marker-end="url(#m-${k.type})"/>`;
+  });
+  // การ์ด + ป้ายทางขึ้นลง (riser) สำหรับเส้นที่ข้ามชั้น
+  ts.forEach(t=>{
+    const p=P(t); const dim = rel && !rel.has(t.id) ? 'dim':'';
+    const cross = linksOf(t.id).filter(k=>T(k.from===t.id?k.to:k.from).layerId!==lay.id);
+    const nl = linksOf(t.id).length;
+    h+=`<g class="card ${t.groupId?'':'free'} ${S.sel===t.id?'sel':''} ${dim}" data-card="${t.id}" transform="translate(${p.x-CW/2},${p.y-CH/2})">
+      <rect class="b" width="${CW}" height="${CH}" rx="2"/>
+      <rect width="4" height="${CH}" fill="${lay.color}"/>
+      <text x="14" y="21" font-size="13.5" font-weight="500">${esc(t.title)}</text>
+      <text class="meta mono" x="14" y="38" font-size="10" fill="#8F887C">${t.id} · ${nl} เส้น${t.hotlink?'  ↗ ลิงก์':''}</text>
+      <circle class="handle" data-handle="${t.id}" cx="${CW}" cy="${CH/2}" r="6"/></g>`;
+    cross.forEach((k,i)=>{
+      const o=T(k.from===t.id?k.to:k.from); const ol=L(o.layerId); const up = ol.order<lay.order;
+      const x=p.x-CW/2+i*92, y=p.y+CH/2+6; const c=LINK[k.type].color;
+      const dash = k.type==='call'?'stroke-dasharray="5 3"':k.type==='handoff'?'stroke-dasharray="1 3" stroke-linecap="round"':'';
+      h+=`<g class="riser ${rel && !(t.id===S.sel||o.id===S.sel)?'dim':''}" data-jump="${o.id}">
+        <rect x="${x}" y="${y}" width="88" height="20" rx="10" fill="#F7F6F2" stroke="${c}" stroke-width="1.2" ${dash}/>
+        <text x="${x+10}" y="${y+14}" font-size="10" fill="${c}" class="mono">${up?'▲':'▼'} ${esc(ol.name.slice(0,9))}</text></g>`;
+    });
+  });
+  h+=`<g id="tmpLink"></g>`;
+  // ทิศเหนือ — สัมพันธ์กับภาพตัด (มองไปทางทิศเหนือ)
+  h+=`<g transform="translate(1032,560)"><circle r="16" fill="none" stroke="#2D2A25"/><path d="M0-14L6 8L0 3L-6 8z" fill="#2D2A25"/><text y="-22" text-anchor="middle" class="mono" font-size="10">N</text></g>`;
+  svg.setAttribute('viewBox','-30 -48 1090 680');
+  svg.innerHTML=h;
+  // floor key
+  $('#fkey').innerHTML = `<div class="t">กองชั้น</div>`+layersSorted().map(l=>`<button class="${l.id===lay.id?'on':''}" data-l="${l.id}"><span>${lvl(l)}</span>${esc(l.name)}</button>`).join('');
+}
+$('#fkey').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ S.planLayer=b.dataset.l; renderAll(); }});
+
+/* ลากการ์ด / ลากเชื่อม ในแปลน */
+let drag=null;
+$('#planSvg').addEventListener('pointerdown',e=>{
+  const svg=$('#planSvg'); const p=svgPoint(svg,e.clientX,e.clientY);
+  const hd=e.target.closest('[data-handle]');
+  if(hd){ drag={mode:'link',from:hd.dataset.handle,sx:e.clientX,sy:e.clientY}; e.preventDefault(); return; }
+  const rs=e.target.closest('[data-jump]');
+  if(rs){ const o=T(rs.dataset.jump); S.planLayer=o.layerId; select(o.id); return; }
+  const c=e.target.closest('[data-card]');
+  if(c){ const t=T(c.dataset.card); drag={mode:'move',id:t.id,ox:p.x-t.x*10,oy:p.y-t.y*10,sx:e.clientX,sy:e.clientY,moved:false}; return; }
+  if(S.sel) select(null);
+});
+window.addEventListener('pointermove',e=>{
+  if(!drag) return; const svg=$('#planSvg'); const p=svgPoint(svg,e.clientX,e.clientY);
+  if(drag.mode==='move'){
+    if(!drag.moved && Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4) return;
+    drag.moved=true; const t=T(drag.id);
+    t.x=Math.max(9,Math.min(91,(p.x-drag.ox)/10)); t.y=Math.max(3,Math.min(57,(p.y-drag.oy)/10)); renderPlan();
+  } else {
+    const a=T(drag.from); $('#tmpLink').innerHTML=`<line x1="${a.x*10+CW/2}" y1="${a.y*10}" x2="${p.x}" y2="${p.y}" stroke="#2D2A25" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="${p.x}" cy="${p.y}" r="4" fill="#2D2A25"/>`;
+  }
+});
+window.addEventListener('pointerup',e=>{
+  if(!drag) return; const d=drag; drag=null;
+  if(d.mode==='move'){
+    if(!d.moved){ select(d.id); return; }
+    const t=T(d.id); const g=groupAt(t.x,t.y);
+    if(g!==t.groupId){ t.groupId=g; toast(g?`ย้ายเข้าอาคาร ${G(g).name}`:'ย้ายออกนอกอาคาร'); }
+    S.dirty3d=true; renderAll();
+  } else {
+    $('#tmpLink').innerHTML='';
+    const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-card]');
+    if(el && el.dataset.card!==d.from) openPicker(d.from,el.dataset.card,e.clientX,e.clientY);
+  }
+});
+function openPicker(from,to,x,y){
+  const pk=$('#picker');
+  pk.innerHTML=`<div class="h">เส้นนี้หมายถึงอะไร?</div>`+Object.entries(LINK).map(([k,v])=>`<button data-t="${k}">${lineSample(k)}${v.th}</button>`).join('');
+  pk.style.left=x+8+'px'; pk.style.top=y+8+'px'; pk.classList.add('on');
+  pk.onclick=e=>{ const b=e.target.closest('button'); if(!b) return;
+    W.links.push({id:'K'+Date.now(),from,to,type:b.dataset.t}); pk.classList.remove('on'); S.dirty3d=true; select(from);
+    toast(`เชื่อม “${T(from).title}” → “${T(to).title}” · ${LINK[b.dataset.t].th}`); };
+}
+document.addEventListener('pointerdown',e=>{ if(!e.target.closest('#picker')) $('#picker').classList.remove('on'); },true);
+
+/* ═════════ SECTION (SVG) ═════════ */
+function renderSection(){
+  const svg=$('#secSvg'); const rel=related(); const ls=layersSorted(); const n=ls.length;
+  const X0=170, top=74, rowH=Math.min(104, 520/n), bottom=top+rowH*n, sx=x=>X0+x*10;
+  const nw=188, nh=38;
+  let h=`<defs>${hatchDefs()}</defs>`;
+  h+=`<text x="0" y="22" class="mono" font-size="11" fill="#8F887C" letter-spacing="1.5">ภาพตัด A–A · มองไปทางทิศเหนือ</text>
+      <text x="0" y="48" class="serif" font-size="22" font-weight="600">สายความคิด จากบนสุดลงถึงข้อมูล</text>`;
+  // อาคาร: พื้นที่ภายใน + ผนัง + พื้น (ส่วนที่ถูกตัด = ทึบ ตามธรรมเนียมภาพตัด)
+  W.groups.forEach(g=>{
+    const x1=sx(g.x), x2=sx(g.x+g.w);
+    h+=`<rect x="${x1}" y="${top}" width="${x2-x1}" height="${bottom-top}" fill="url(#h-${g.hatch})" opacity=".55"/>`;
+    h+=`<rect x="${x1-3}" y="${top-8}" width="6" height="${bottom-top+8}" fill="#2D2A25"/><rect x="${x2-3}" y="${top-8}" width="6" height="${bottom-top+8}" fill="#2D2A25"/>`;
+    for(let i=0;i<=n;i++) h+=`<rect x="${x1-3}" y="${top+i*rowH-(i===0?8:3)}" width="${x2-x1+6}" height="${i===0?8:5}" fill="#2D2A25"/>`;
+    h+=`<text x="${(x1+x2)/2}" y="${bottom+30}" text-anchor="middle" class="mono" font-size="11" letter-spacing="2.5">${esc(g.name.toUpperCase())}</text>`;
+  });
+  // ระดับชั้น: เส้นระดับ + สัญลักษณ์ระดับ ▽
+  ls.forEach((l,i)=>{
+    const y=top+i*rowH;
+    h+=`<line x1="${X0-40}" y1="${y}" x2="${sx(100)}" y2="${y}" stroke="#2D2A25" stroke-opacity=".18" stroke-dasharray="2 5"/>
+      <path d="M8 ${y-12}h16l-8 12z" fill="none" stroke="#2D2A25"/><path d="M8 ${y-12}h8v12z" fill="#2D2A25" opacity=".85" transform="translate(0 0)"/>
+      <text x="32" y="${y-2}" class="mono" font-size="10.5" fill="#8F887C">${lvl(l)}  +${n-i}</text>
+      <text x="32" y="${y+rowH/2+6}" class="serif" font-size="18" font-weight="600">${esc(l.name)}</text>
+      <rect x="8" y="${y+rowH/2-6}" width="16" height="12" fill="${l.color}"/>`;
+  });
+  h+=`<line x1="0" y1="${bottom+3}" x2="${sx(100)}" y2="${bottom+3}" stroke="#2D2A25" stroke-width="1.5"/>`;
+  for(let x=0;x<sx(100);x+=12) h+=`<line x1="${x}" y1="${bottom+12}" x2="${x+8}" y2="${bottom+4}" stroke="#2D2A25" stroke-opacity=".35"/>`;
+  // ตำแหน่ง node: แกนนอน = x ในแปลน (เพราะตัดตามแกน x) — ถ้าชนกันในแถวเดียวกันให้ดันออก
+  const pos={};
+  ls.forEach((l,i)=>{
+    const row=placed().filter(t=>t.layerId===l.id).map(t=>({t,x:sx(t.x)})).sort((a,b)=>a.x-b.x);
+    for(let it=0;it<20;it++) for(let j=1;j<row.length;j++){ const d=row[j].x-row[j-1].x; if(d<nw+10){ const m=(nw+10-d)/2; row[j].x+=m; row[j-1].x-=m; } }
+    row.forEach(r=>pos[r.t.id]={x:r.x,y:top+i*rowH+rowH/2});
+  });
+  // เส้น
+  const outIdx={}, inIdx={};
+  W.links.forEach(k=>{
+    const a=pos[k.from], b=pos[k.to]; if(!a||!b) return;
+    const dim = rel && !(k.from===S.sel||k.to===S.sel) ? 'dim':'';
+    const oi=(outIdx[k.from]=(outIdx[k.from]??-1)+1), ii=(inIdx[k.to]=(inIdx[k.to]??-1)+1);
+    let d;
+    if(Math.abs(a.y-b.y)<1){ const dir=b.x>a.x?1:-1; d=`M${a.x+dir*nw/2} ${a.y}C${a.x+dir*(nw/2+40)} ${a.y-36} ${b.x-dir*(nw/2+40)} ${b.y-36} ${b.x-dir*(nw/2+4)} ${b.y}`; }
+    else if(Math.abs(a.y-b.y)>rowH*1.5){ // ข้ามหลายชั้น: อ้อมด้านข้าง ไม่ทับการ์ดชั้นกลาง
+      const ox=nw/2, bulge=Math.max(a.x,b.x)+ox+34; d=`M${a.x+ox} ${a.y}C${bulge} ${a.y} ${bulge} ${b.y} ${b.x+ox+6} ${b.y}`; }
+    else { const down=b.y>a.y; const ax=a.x+(oi-0.5)*18, bx=b.x+(ii-0.5)*18; const y1=a.y+(down?nh/2:-nh/2), y2=b.y+(down?-nh/2-4:nh/2+4); const m=(y1+y2)/2; d=`M${ax} ${y1}C${ax} ${m} ${bx} ${m} ${bx} ${y2}`; }
+    h+=`<path class="lk ${k.type} ${dim}" d="${d}" marker-end="url(#m-${k.type})"/>`;
+  });
+  placed().forEach(t=>{
+    const p=pos[t.id]; if(!p) return; const dim = rel && !rel.has(t.id) ? 'dim':'';
+    h+=`<g class="card ${t.groupId?'':'free'} ${S.sel===t.id?'sel':''} ${dim}" data-card="${t.id}" transform="translate(${p.x-nw/2},${p.y-nh/2})" style="cursor:pointer">
+      <rect class="b" width="${nw}" height="${nh}" rx="2"/><rect width="4" height="${nh}" fill="${L(t.layerId).color}"/>
+      <text x="12" y="16" font-size="12.5" font-weight="500">${esc(t.title.length>21?t.title.slice(0,20)+'…':t.title)}</text>
+      <text class="meta mono" x="12" y="30" font-size="9.5" fill="#8F887C">${t.id}${t.groupId?'':' · นอกอาคาร'}${t.hotlink?' · ↗':''}</text></g>`;
+  });
+  svg.setAttribute('viewBox',`-10 -6 ${sx(100)+30} ${bottom+56}`);
+  svg.innerHTML=h;
+}
+$('#secSvg').addEventListener('click',e=>{ const c=e.target.closest('[data-card]'); select(c?c.dataset.card:null); });
+
+/* ═════════ AXONOMETRIC (three.js) ═════════ */
+const host=$('#axon');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+host.prepend(renderer.domElement);
+const css=new CSS2DRenderer({element:$('#css2d')});
+const scene=new THREE.Scene();
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,-1000,2000);
+const controls=new OrbitControls(cam,renderer.domElement);
+controls.enableDamping=true; controls.dampingFactor=.08; controls.maxPolarAngle=Math.PI*.49; controls.minZoom=.5; controls.maxZoom=4;
+const root=new THREE.Group(); scene.add(root);
+let gap=11, gapTarget=11; const GAP_OPEN=11, GAP_SHUT=1.4;
+let layerGroups={}, pucks={}, labels={}, linkGroup=null, bldGroup=null;
+const wx=x=>x-50, wz=y=>y-30;
+const layerY=l=>(W.layers.length-1-l.order)*gap;
+
+function clearObj(o){ o.traverse(c=>{ if(c.geometry) c.geometry.dispose(); if(c.material) c.material.dispose(); if(c.isCSS2DObject) c.element.remove(); }); }
+function build3D(){
+  clearObj(root); root.clear(); layerGroups={}; pucks={}; labels={};
+  const ink=new THREE.Color('#2D2A25');
+  layersSorted().forEach(l=>{
+    const g=new THREE.Group(); g.position.y=layerY(l); root.add(g); layerGroups[l.id]=g;
+    const plate=new THREE.Mesh(new THREE.BoxGeometry(100,.5,60),new THREE.MeshBasicMaterial({color:'#F4F2ED',transparent:true,opacity:.92}));
+    g.add(plate);
+    const edges=new THREE.LineSegments(new THREE.EdgesGeometry(plate.geometry),new THREE.LineBasicMaterial({color:ink}));
+    g.add(edges);
+    // แถบสีชั้นที่ขอบหน้า — บอกน้ำหนักลำดับชั้น
+    const band=new THREE.Mesh(new THREE.BoxGeometry(100,.54,.5),new THREE.MeshBasicMaterial({color:l.color}));
+    band.position.set(0,0,29.8); g.add(band);
+    // กริดบนแผ่น
+    const pts=[]; for(let x=10;x<100;x+=10){pts.push(wx(x),.27,wz(0),wx(x),.27,wz(60));} for(let y=10;y<60;y+=10){pts.push(wx(0),.27,wz(y),wx(100),.27,wz(y));}
+    const gg=new THREE.BufferGeometry(); gg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+    g.add(new THREE.LineSegments(gg,new THREE.LineBasicMaterial({color:ink,transparent:true,opacity:.07})));
+    // ผังอาคารบนแผ่นนี้
+    W.groups.forEach(b=>{
+      const r=[[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h],[b.x,b.y]].map(([x,y])=>new THREE.Vector3(wx(x),.3,wz(y)));
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(r),new THREE.LineDashedMaterial({color:ink,dashSize:1.4,gapSize:.9,transparent:true,opacity:.6}));
+      line.computeLineDistances(); g.add(line);
+      const fill=new THREE.Mesh(new THREE.PlaneGeometry(b.w,b.h),new THREE.MeshBasicMaterial({color:'#2D2A25',transparent:true,opacity:.045,depthWrite:false}));
+      fill.rotation.x=-Math.PI/2; fill.position.set(wx(b.x+b.w/2),.29,wz(b.y+b.h/2)); g.add(fill);
+    });
+    // ป้ายชั้น
+    const el=document.createElement('div'); el.className='ll'; el.innerHTML=`${lvl(l)}<b>${esc(l.name)}</b>`;
+    const lo=new CSS2DObject(el); lo.position.set(wx(-5),0,wz(60)); g.add(lo);
+  });
+  // ความคิด
+  placed().forEach(t=>{
+    const g=layerGroups[t.layerId];
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,.9,28),new THREE.MeshBasicMaterial({color:'#2D2A25',transparent:true}));
+    m.position.set(wx(t.x),.7,wz(t.y)); m.userData.id=t.id; g.add(m); pucks[t.id]=m;
+    const el=document.createElement('div'); el.className='tl'; el.dataset.id=t.id;
+    el.style.borderLeftColor=L(t.layerId).color;
+    el.innerHTML=esc(t.title)+(t.hotlink?'<span class="hl">↗</span>':'');
+    el.addEventListener('pointerdown',e=>e.stopPropagation());
+    el.addEventListener('click',e=>{e.stopPropagation();select(t.id);});
+    const o=new CSS2DObject(el); o.position.set(0,.6,0); m.add(o); labels[t.id]=el;
+  });
+  buildBuildings(); buildLinks(); apply3DFocus(); S.dirty3d=false;
+}
+function buildBuildings(){
+  if(bldGroup){ clearObj(bldGroup); root.remove(bldGroup); }
+  bldGroup=new THREE.Group(); root.add(bldGroup);
+  const topY=(W.layers.length-1)*gap+.3;
+  W.groups.forEach(b=>{
+    // เสามุมอาคาร: ผังพื้นทะลุทุกชั้น
+    [[b.x,b.y],[b.x+b.w,b.y],[b.x+b.w,b.y+b.h],[b.x,b.y+b.h]].forEach(([x,y])=>{
+      const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(wx(x),-.3,wz(y)),new THREE.Vector3(wx(x),topY+3,wz(y))]),
+        new THREE.LineDashedMaterial({color:'#2D2A25',dashSize:.8,gapSize:.8,transparent:true,opacity:.45}));
+      l.computeLineDistances(); bldGroup.add(l);
+    });
+    const el=document.createElement('div'); el.className='bl'; el.textContent=b.name.toUpperCase();
+    const o=new CSS2DObject(el); o.position.set(wx(b.x+b.w/2),topY+4.5,wz(b.y)); bldGroup.add(o);
+  });
+}
+/* เส้นเชื่อม 3D: ลายเดียวกับ 2D — ทึบ=ท่อต่อเนื่อง, ประ=ท่อเป็นท่อน, จุด=ลูกกลม
+   ข้ามชั้น = "เสาแสง" แนวดิ่งที่ตำแหน่งต้นทาง แล้ววิ่งบนแผ่นปลายทางไปหาเป้า (เหมือน riser ในงานระบบอาคาร) */
+const UP=new THREE.Vector3(0,1,0);
+function seg(group,a,b,type,r,mat){
+  const dir=new THREE.Vector3().subVectors(b,a); const len=dir.length(); if(len<.01) return; dir.normalize();
+  const q=new THREE.Quaternion().setFromUnitVectors(UP,dir);
+  const put=(s,e)=>{ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,e-s,10),mat); m.quaternion.copy(q); m.position.copy(a).addScaledVector(dir,(s+e)/2); group.add(m); };
+  if(type==='data') put(0,len);
+  else if(type==='call') for(let s=0;s<len;s+=2.4) put(s,Math.min(s+1.5,len));
+  else for(let s=.4;s<len;s+=1.3){ const m=new THREE.Mesh(new THREE.SphereGeometry(r*1.25,10,8),mat); m.position.copy(a).addScaledVector(dir,s); group.add(m); }
+}
+function buildLinks(){
+  if(linkGroup){ clearObj(linkGroup); root.remove(linkGroup); }
+  linkGroup=new THREE.Group(); root.add(linkGroup);
+  W.links.forEach(k=>{
+    const a=T(k.from), b=T(k.to); if(!a.layerId||!b.layerId) return;
+    const g=new THREE.Group(); g.userData.k=k; linkGroup.add(g); g.renderOrder=10;
+    const mat=new THREE.MeshBasicMaterial({color:LINK[k.type].color,transparent:true,opacity:.95,depthTest:false});
+    const ya=layerY(L(a.layerId))+1.2, yb=layerY(L(b.layerId))+1.2;
+    const A=new THREE.Vector3(wx(a.x),ya,wz(a.y)), M=new THREE.Vector3(wx(a.x),yb,wz(a.y)), B=new THREE.Vector3(wx(b.x),yb,wz(b.y));
+    const toB=new THREE.Vector3().subVectors(B,M); const endB=B.clone().addScaledVector(toB.clone().normalize(),-2.2);
+    if(Math.abs(ya-yb)>.01){
+      seg(g,A,M,k.type,.55,mat);
+      // แสงนวลรอบเสา
+      const glow=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.1,Math.abs(ya-yb),16,1,true),new THREE.MeshBasicMaterial({color:LINK[k.type].color,transparent:true,opacity:.1,depthWrite:false,depthTest:false,side:THREE.DoubleSide}));
+      glow.position.set(A.x,(ya+yb)/2,A.z); g.add(glow);
+    }
+    if(toB.length()>2.5){
+      seg(g,M,endB,k.type,.4,mat);
+      const cone=new THREE.Mesh(new THREE.ConeGeometry(.9,2,12),mat);
+      cone.quaternion.setFromUnitVectors(UP,toB.normalize()); cone.position.copy(endB).addScaledVector(toB,1); g.add(cone);
+    }
+  });
+}
+function apply3DFocus(){
+  const rel=related();
+  Object.entries(pucks).forEach(([id,m])=>{ m.material.opacity = rel&&!rel.has(id)?.15:1; });
+  Object.entries(labels).forEach(([id,el])=>{ el.classList.toggle('dim',!!rel&&!rel.has(id)); el.classList.toggle('sel',S.sel===id); });
+  linkGroup?.children.forEach(g=>{ const k=g.userData.k; const on=!rel||k.from===S.sel||k.to===S.sel;
+    g.children.forEach(c=>{ c.renderOrder=10; c.material.opacity = on ? (c.material.depthWrite===false?.12:.95) : .05; }); });
+}
+function size3D(){
+  const w=host.clientWidth, h=host.clientHeight; if(!w||!h) return;
+  renderer.setSize(w,h); css.setSize(w,h);
+  const vs=96, a=w/h; cam.left=-vs*a/2; cam.right=vs*a/2; cam.top=vs/2; cam.bottom=-vs/2; cam.updateProjectionMatrix();
+}
+function aim(){ const mid=(W.layers.length-1)*gap/2; controls.target.set(2,mid-4,4); }
+cam.position.set(95,88,120); aim(); cam.zoom=1;
+new ResizeObserver(size3D).observe(host);
+// คลิกที่ puck
+const ray=new THREE.Raycaster(); let downAt=null;
+renderer.domElement.addEventListener('pointerdown',e=>downAt=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{
+  if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>4) return;
+  const r=renderer.domElement.getBoundingClientRect();
+  ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
+  const hit=ray.intersectObjects(Object.values(pucks))[0];
+  select(hit?hit.object.userData.id:null);
+});
+(function loop(){
+  requestAnimationFrame(loop);
+  if(Math.abs(gap-gapTarget)>.01){
+    gap+= (gapTarget-gap)*.14; if(Math.abs(gap-gapTarget)<.02) gap=gapTarget;
+    layersSorted().forEach(l=>{ if(layerGroups[l.id]) layerGroups[l.id].position.y=layerY(l); });
+    buildLinks(); buildBuildings(); apply3DFocus(); aim();
+  }
+  if(S.view==='axon'){ controls.update(); renderer.render(scene,cam); css.render(scene,cam); }
+})();
+$('#foldBtn').onclick=()=>{ S.expanded=!S.expanded; gapTarget=S.expanded?GAP_OPEN:GAP_SHUT; $('#foldBtn span').textContent=S.expanded?'หุบชั้น':'กางชั้น'; };
+
+/* ═════════ BLUEPRINT PANEL ═════════ */
+function renderPanel(){
+  const bp=$('#bp'); const t=S.sel&&T(S.sel);
+  if(!t){ bp.classList.remove('on'); $('.main').classList.remove('panel'); return; }
+  const l=t.layerId&&L(t.layerId), g=t.groupId&&G(t.groupId);
+  const fld=(key,th,en,ph)=>`<div class="fld"><div class="k">${en}<b>${th}</b></div><div class="v" contenteditable="true" data-f="${key}" data-ph="${ph}">${esc(t[key]||'')}</div></div>`;
+  const ks=linksOf(t.id);
+  bp.innerHTML=`<div class="hdr">
+      <div class="row1"><span>แบบพิมพ์เขียว · ${t.id}</span><button id="bpClose" title="ปิด (Esc)">×</button></div>
+      <h2 contenteditable="true" data-f="title">${esc(t.title)}</h2>
+      <div class="coord">
+        <span><em>อาคาร</em>${g?esc(g.name):'—'}</span>
+        <span><em>ชั้น</em>${l?`${lvl(l)} ${esc(l.name)}`:'โต๊ะร่าง'}</span>
+      </div></div>
+    <div class="body">
+      ${fld('origin','ที่มา','ORIGIN','คิดจากอะไร — เติมทีหลังก็ได้')}
+      ${fld('tools','เครื่องมือ','TOOLS','ใช้เครื่องมืออะไร')}
+      ${fld('howTo','วิธีใช้','HOW','ใช้อย่างไร')}
+      <div class="fld"><div class="k">HOTLINK<b>ลิงก์ภายนอก</b></div>
+        ${t.hotlink?`<a class="hot" href="${esc(t.hotlink)}" target="_blank" rel="noopener"><span>เปิดลิงก์ในแท็บใหม่<small>${esc(t.hotlink)}</small></span><span class="arr">↗</span></a>`
+          :`<div class="v" contenteditable="true" data-f="hotlink" data-ph="วาง URL — กดแล้วเปิดได้ทันที"></div>`}
+      </div>
+      <div class="fld" style="border:0"><div class="k">LINKS<b>เส้นเชื่อม ${ks.length} เส้น</b></div>
+        ${ks.length?`<ul class="conns">${ks.map(k=>{ const out=k.from===t.id; const o=T(out?k.to:k.from);
+          return `<li data-go="${o.id}">${lineSample(k.type,40)}<div><div class="dir">${out?'ส่งออก →':'← รับเข้า'} · ${LINK[k.type].th} · ${o.layerId?lvl(L(o.layerId))+' '+esc(L(o.layerId).name):'โต๊ะร่าง'}</div><div class="t">${esc(o.title)}</div>${k.note?`<div class="s">${esc(k.note)}</div>`:''}</div></li>`; }).join('')}</ul>`
+          :`<div class="v" style="color:var(--ink-3);font-style:italic">${t.layerId?'ยังไม่มีเส้น · ลากจุด ○ ขอบการ์ดในแปลนเพื่อเชื่อม':'วางลงชั้นก่อน แล้วค่อยเชื่อมเส้น'}</div>`}
+      </div></div>`;
+  bp.classList.add('on'); $('.main').classList.add('panel');
+  $('#bpClose').onclick=()=>select(null);
+  bp.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('blur',()=>{ const f=el.dataset.f; const v=el.textContent.trim();
+    if(f==='title'&&!v) return; t[f]=v||undefined; if(f==='title'||f==='hotlink'){ S.dirty3d=true; renderAll(); }}));
+  bp.querySelectorAll('[data-go]').forEach(li=>li.onclick=()=>{ const o=T(li.dataset.go); if(o.layerId) S.planLayer=o.layerId; select(o.id); });
+}
+
+/* ═════════ view switching & glue ═════════ */
+const VIEWINFO={
+  axon:{sheet:'A-01',th:'ภาพรวม',en:'Axonometric',hint:'ลากเพื่อหมุน · คลิกขวาลากเพื่อเลื่อน · เลื่อนล้อเพื่อซูม · คลิกความคิดเพื่อโฟกัส'},
+  plan:{sheet:'A-02',th:'แปลนพื้น',en:'Plan',hint:'ลากการ์ดเพื่อย้าย/เข้า-ออกอาคาร · ลากจุด ○ เพื่อเชื่อม · ป้าย ▲▼ = เส้นที่ไปชั้นอื่น'},
+  section:{sheet:'A-03',th:'ภาพตัด',en:'Section',hint:'ไล่สายความคิดจากชั้นบนสุดลงถึงข้อมูล · คลิกความคิดเพื่อโฟกัส'},
+};
+function renderTitleBlock(){
+  const v=VIEWINFO[S.view]; const sub = S.view==='plan' ? `${lvl(L(S.planLayer))} ${L(S.planLayer).name}` : `${W.layers.length} ชั้น · ${W.groups.length} อาคาร`;
+  $('#tblock').innerHTML=`<div class="ttl">${v.th} · ${v.en}</div><div><span class="k">แผ่น</span>${v.sheet}</div><div>${sub}</div><div>${placed().length} บนชั้น · ${W.thoughts.length-placed().length} บนโต๊ะร่าง</div><div>${W.links.length} เส้น</div>`;
+  $('#vhint').textContent=v.hint;
+}
+function renderAll(){
+  renderSide(); renderTray(); renderTitleBlock(); renderPanel();
+  if(S.view==='plan') renderPlan();
+  if(S.view==='section') renderSection();
+  if(S.view==='axon'){ if(S.dirty3d) build3D(); else apply3DFocus(); }
+  const t=S.sel&&T(S.sel);
+  $('#focusChip').classList.toggle('on',!!(t&&t.layerId)); $('#focusName').textContent=t?t.title:'';
+}
+function setView(v){
+  S.view=v;
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('on',el.id===v));
+  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('#foldBtn').hidden = v!=='axon';
+  $('#tblock').style.right = '16px';
+  if(v==='axon') size3D();
+  renderAll();
+}
+function select(id){ S.sel=id; renderAll(); }
+$('#views').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setView(b.dataset.v); });
+$('#focusOff').onclick=()=>select(null);
+$('#exportBtn').onclick=()=>{
+  const {version,name,layers,groups,thoughts,links}=W;
+  const blob=new Blob([JSON.stringify({version,name,layers,groups,thoughts,links},null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='thought-section.json'; a.click();
+};
+document.addEventListener('keydown',e=>{
+  const typing=e.target.closest('input,[contenteditable="true"]');
+  if(e.key==='Escape'){ $('#picker').classList.remove('on'); if(typing) e.target.blur(); select(null); return; }
+  if(typing) return;
+  if(e.key==='1') setView('axon'); else if(e.key==='2') setView('plan'); else if(e.key==='3') setView('section');
+  else if(e.key==='n'||e.key==='N'||e.key==='/'){ e.preventDefault(); $('#quick').focus(); }
+});
+window.__app={S,W,select,setView,fold:()=>$('#foldBtn').click()}; // ใช้ตอนถ่ายภาพหน้าจออัตโนมัติ
+setView('axon');
+</script>
+</body>
+</html>
