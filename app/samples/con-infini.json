@@ -1,0 +1,464 @@
+{
+  "version": 1,
+  "name": "CON INFINI · ระบบโปรแกรม (ตัวอย่างตามต้นแบบพี่เจ)",
+  "nextNo": 27,
+  "layers": [
+    {
+      "id": "L1",
+      "name": "Program",
+      "color": "#3F3A33",
+      "order": 0
+    },
+    {
+      "id": "L2",
+      "name": "Workflow",
+      "color": "#5E564A",
+      "order": 1
+    },
+    {
+      "id": "L3",
+      "name": "Feature",
+      "color": "#7D7466",
+      "order": 2
+    },
+    {
+      "id": "L4",
+      "name": "Function",
+      "color": "#9A9183",
+      "order": 3
+    },
+    {
+      "id": "L5",
+      "name": "Data",
+      "color": "#B2AA9C",
+      "order": 4
+    }
+  ],
+  "groups": [
+    {
+      "id": "G1",
+      "name": "Project Hub",
+      "hatch": "diag",
+      "x": 4,
+      "y": 4,
+      "w": 28,
+      "h": 40
+    },
+    {
+      "id": "G2",
+      "name": "Procurement",
+      "hatch": "dots",
+      "x": 36,
+      "y": 4,
+      "w": 28,
+      "h": 40
+    },
+    {
+      "id": "G3",
+      "name": "Site Control",
+      "hatch": "horiz",
+      "x": 68,
+      "y": 4,
+      "w": 28,
+      "h": 40
+    }
+  ],
+  "thoughts": [
+    {
+      "id": "T1",
+      "no": 1,
+      "title": "บริหารโครงการและทีมงาน",
+      "layerId": "L1",
+      "groupId": "G1",
+      "x": 18,
+      "y": 22,
+      "createdAt": 1795672440000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T2",
+      "no": 2,
+      "title": "รับโครงการ",
+      "layerId": "L2",
+      "groupId": "G1",
+      "x": 18,
+      "y": 14,
+      "createdAt": 1795672500000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T3",
+      "no": 3,
+      "title": "อนุมัติงบประมาณ",
+      "layerId": "L2",
+      "groupId": "G1",
+      "x": 18,
+      "y": 30,
+      "createdAt": 1795672560000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T4",
+      "no": 4,
+      "title": "แดชบอร์ดโครงการ",
+      "layerId": "L3",
+      "groupId": "G1",
+      "x": 18,
+      "y": 14,
+      "createdAt": 1795672620000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T5",
+      "no": 5,
+      "title": "ทะเบียนทีมงาน",
+      "layerId": "L3",
+      "groupId": "G1",
+      "x": 18,
+      "y": 30,
+      "createdAt": 1795672680000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T6",
+      "no": 6,
+      "title": "สร้างโครงการ",
+      "layerId": "L4",
+      "groupId": "G1",
+      "x": 18,
+      "y": 14,
+      "createdAt": 1795672740000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T7",
+      "no": 7,
+      "title": "กำหนดงบประมาณ",
+      "layerId": "L4",
+      "groupId": "G1",
+      "x": 18,
+      "y": 30,
+      "createdAt": 1795672800000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T8",
+      "no": 8,
+      "title": "รหัสโครงการ",
+      "layerId": "L5",
+      "groupId": "G1",
+      "x": 18,
+      "y": 14,
+      "createdAt": 1795672860000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T9",
+      "no": 9,
+      "title": "เจ้าของโครงการ",
+      "layerId": "L5",
+      "groupId": "G1",
+      "x": 18,
+      "y": 30,
+      "createdAt": 1795672920000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T10",
+      "no": 10,
+      "title": "จัดซื้อวัสดุและบริหารผู้ขาย",
+      "layerId": "L1",
+      "groupId": "G2",
+      "x": 50,
+      "y": 22,
+      "createdAt": 1795672980000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T11",
+      "no": 11,
+      "title": "ขอซื้อวัสดุ",
+      "layerId": "L2",
+      "groupId": "G2",
+      "x": 50,
+      "y": 12,
+      "createdAt": 1795673040000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI) · ลำดับงานขั้นที่ 1"
+    },
+    {
+      "id": "T12",
+      "no": 12,
+      "title": "อนุมัติใบสั่งซื้อ",
+      "layerId": "L2",
+      "groupId": "G2",
+      "x": 50,
+      "y": 24,
+      "createdAt": 1795673100000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI) · ลำดับงานขั้นที่ 2"
+    },
+    {
+      "id": "T13",
+      "no": 13,
+      "title": "แจ้งกำหนดส่ง",
+      "layerId": "L2",
+      "groupId": "G2",
+      "x": 50,
+      "y": 36,
+      "createdAt": 1795673160000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI) · ลำดับงานขั้นที่ 3"
+    },
+    {
+      "id": "T14",
+      "no": 14,
+      "title": "ตารางเปรียบเทียบราคา",
+      "layerId": "L3",
+      "groupId": "G2",
+      "x": 50,
+      "y": 22,
+      "createdAt": 1795673220000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T15",
+      "no": 15,
+      "title": "ออกใบสั่งซื้อ",
+      "layerId": "L4",
+      "groupId": "G2",
+      "x": 50,
+      "y": 22,
+      "createdAt": 1795673280000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T16",
+      "no": 16,
+      "title": "รหัสโครงการ (อ้างอิงจาก Project Hub)",
+      "layerId": "L5",
+      "groupId": "G2",
+      "x": 50,
+      "y": 14,
+      "createdAt": 1795673340000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T17",
+      "no": 17,
+      "title": "เลขที่ใบสั่งซื้อ",
+      "layerId": "L5",
+      "groupId": "G2",
+      "x": 50,
+      "y": 30,
+      "createdAt": 1795673400000,
+      "origin": "สมมุติ: เกิดจาก “ออกใบสั่งซื้อ” แล้วส่งต่อให้ Site Control"
+    },
+    {
+      "id": "T18",
+      "no": 18,
+      "title": "ควบคุมงานและตรวจรับหน้างาน",
+      "layerId": "L1",
+      "groupId": "G3",
+      "x": 82,
+      "y": 22,
+      "createdAt": 1795673460000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T19",
+      "no": 19,
+      "title": "รับแผนส่งวัสดุ",
+      "layerId": "L2",
+      "groupId": "G3",
+      "x": 82,
+      "y": 22,
+      "createdAt": 1795673520000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T20",
+      "no": 20,
+      "title": "เช็กลิสต์ตรวจรับ",
+      "layerId": "L3",
+      "groupId": "G3",
+      "x": 82,
+      "y": 22,
+      "createdAt": 1795673580000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T21",
+      "no": 21,
+      "title": "ตรวจรับวัสดุ",
+      "layerId": "L4",
+      "groupId": "G3",
+      "x": 82,
+      "y": 22,
+      "createdAt": 1795673640000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T22",
+      "no": 22,
+      "title": "เลขที่ใบสั่งซื้อ (อ้างอิงจาก Procurement)",
+      "layerId": "L5",
+      "groupId": "G3",
+      "x": 82,
+      "y": 22,
+      "createdAt": 1795673700000,
+      "origin": "ต้นแบบ Towerlink (CON INFINI)"
+    },
+    {
+      "id": "T23",
+      "no": 23,
+      "title": "INFINI A.I. · ยังไม่ได้แตกเป็นโปรแกรม",
+      "layerId": null,
+      "groupId": null,
+      "x": 0,
+      "y": 0,
+      "createdAt": 1795673760000
+    },
+    {
+      "id": "T24",
+      "no": 24,
+      "title": "INFINI DESTECH · ยังไม่ได้แตกเป็นโปรแกรม",
+      "layerId": null,
+      "groupId": null,
+      "x": 0,
+      "y": 0,
+      "createdAt": 1795673820000
+    },
+    {
+      "id": "T25",
+      "no": 25,
+      "title": "INFINI CHATIA · ยังไม่ได้แตกเป็นโปรแกรม",
+      "layerId": null,
+      "groupId": null,
+      "x": 0,
+      "y": 0,
+      "createdAt": 1795673880000
+    },
+    {
+      "id": "T26",
+      "no": 26,
+      "title": "ผลตรวจรับหน้างานควรย้อนกลับไปขึ้นแดชบอร์ดโครงการไหม?",
+      "layerId": null,
+      "groupId": null,
+      "x": 0,
+      "y": 0,
+      "createdAt": 1795673940000
+    }
+  ],
+  "links": [
+    {
+      "id": "K1",
+      "from": "T8",
+      "to": "T16",
+      "type": "data",
+      "note": "ต้นแบบ: Project Hub ส่งรหัสโครงการให้ Procurement (L1→L1)"
+    },
+    {
+      "id": "K2",
+      "from": "T17",
+      "to": "T22",
+      "type": "data",
+      "note": "ต้นแบบ: Procurement ส่งเลขที่ใบสั่งซื้อให้ Site Control"
+    },
+    {
+      "id": "K3",
+      "from": "T13",
+      "to": "T19",
+      "type": "handoff",
+      "note": "ต้นแบบ: แจ้งกำหนดส่งแล้ว ส่งต่อให้หน้างานรับแผนส่งวัสดุ"
+    },
+    {
+      "id": "K4",
+      "from": "T11",
+      "to": "T12",
+      "type": "handoff",
+      "note": "ลำดับงานขั้นที่ 1 → 2"
+    },
+    {
+      "id": "K5",
+      "from": "T12",
+      "to": "T13",
+      "type": "handoff",
+      "note": "ลำดับงานขั้นที่ 2 → 3"
+    },
+    {
+      "id": "K6",
+      "from": "T2",
+      "to": "T3",
+      "type": "handoff",
+      "note": "สมมุติ: รับโครงการแล้วส่งต่อให้อนุมัติงบ"
+    },
+    {
+      "id": "K7",
+      "from": "T2",
+      "to": "T6",
+      "type": "call",
+      "note": "สมมุติ: ขั้นรับโครงการ เรียกใช้การสร้างโครงการ"
+    },
+    {
+      "id": "K8",
+      "from": "T6",
+      "to": "T8",
+      "type": "data",
+      "note": "สมมุติ: สร้างโครงการแล้วได้รหัสโครงการ"
+    },
+    {
+      "id": "K9",
+      "from": "T3",
+      "to": "T7",
+      "type": "call",
+      "note": "สมมุติ: อนุมัติงบ เรียกใช้การกำหนดงบประมาณ"
+    },
+    {
+      "id": "K10",
+      "from": "T8",
+      "to": "T4",
+      "type": "data",
+      "note": "สมมุติ: แดชบอร์ดอ่านจากรหัสโครงการ"
+    },
+    {
+      "id": "K11",
+      "from": "T11",
+      "to": "T14",
+      "type": "call",
+      "note": "สมมุติ: ตอนขอซื้อ เปิดตารางเปรียบเทียบราคา"
+    },
+    {
+      "id": "K12",
+      "from": "T12",
+      "to": "T15",
+      "type": "call",
+      "note": "สมมุติ: อนุมัติแล้วออกใบสั่งซื้อ"
+    },
+    {
+      "id": "K13",
+      "from": "T15",
+      "to": "T17",
+      "type": "data",
+      "note": "สมมุติ: ออกใบสั่งซื้อแล้วได้เลขที่ใบสั่งซื้อ"
+    },
+    {
+      "id": "K14",
+      "from": "T19",
+      "to": "T21",
+      "type": "call",
+      "note": "สมมุติ: ของมาถึง เรียกใช้การตรวจรับ"
+    },
+    {
+      "id": "K15",
+      "from": "T21",
+      "to": "T20",
+      "type": "call",
+      "note": "สมมุติ: ตรวจรับตามเช็กลิสต์"
+    },
+    {
+      "id": "K16",
+      "from": "T22",
+      "to": "T21",
+      "type": "data",
+      "note": "สมมุติ: ตรวจรับเทียบกับเลขที่ใบสั่งซื้อ"
+    }
+  ]
+}
