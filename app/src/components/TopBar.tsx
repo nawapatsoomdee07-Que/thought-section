@@ -5,6 +5,9 @@ import { normalizeWorkspace } from '../model';
 import { saveFile } from '../platform';
 import { toast, useDismiss } from '../ui';
 import { useOverlay } from './Overlays';
+import { cloudEnabled } from '../cloud/client';
+import { CloudBar } from '../cloud/CloudUI';
+import { closeWorkspace, createWorkspace, openWorkspace } from '../cloud/sync';
 
 const VIEWS: { v: View; th: string; en: string; key: string; icon: JSX.Element }[] = [
   { v: 'axon', th: 'ภาพรวม', en: 'Axon', key: '1', icon: <svg viewBox="0 0 20 20"><path d="M10 3l7 3.5-7 3.5-7-3.5z" /><path d="M3 10l7 3.5 7-3.5" /><path d="M3 13.5l7 3.5 7-3.5" /></svg> },
@@ -35,6 +38,10 @@ export function TopBar({ onTour }: { onTour: () => void }) {
   const importFile = async (f: File) => {
     try {
       const ws = normalizeWorkspace(JSON.parse(await f.text()));
+      if (cloudEnabled) { // ออนไลน์: นำเข้าเป็นพื้นที่ใหม่ ไม่ทับงานที่ทีมใช้ร่วมกัน
+        const id = await createWorkspace(ws); await openWorkspace(id, 'owner');
+        toast(`นำเข้า “${ws.name}” เป็นพื้นที่ใหม่แล้ว`); return;
+      }
       s.loadWorkspace(ws);
       toast(`เปิด “${ws.name}” แล้ว · ${ws.thoughts.length} ความคิด`, { label: 'เลิกทำ', run: () => useStore.getState().undo() });
     } catch (e) {
@@ -46,7 +53,7 @@ export function TopBar({ onTour }: { onTour: () => void }) {
     <header className="top">
       <div className="brand">
         <b>ภาพตัดความคิด</b>
-        <input className="wsname" aria-label="ชื่อพื้นที่ความคิด" value={s.ws.name} size={Math.max(8, s.ws.name.length)}
+        <input className="wsname" aria-label="ชื่อพื้นที่ความคิด" value={s.ws.name} readOnly={s.readOnly} size={Math.max(8, s.ws.name.length)}
           onChange={e => useStore.setState({ ws: { ...s.ws, name: e.target.value } })}
           onFocus={() => s.commit()} onKeyDown={e => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
       </div>
@@ -83,20 +90,25 @@ export function TopBar({ onTour }: { onTour: () => void }) {
         {menu && (
           <div className="menu-pop" role="menu">
             <button onClick={() => { setMenu(false); exportWorkspace(); }}>ส่งออก .json <small>เก็บ / ส่งต่อ</small></button>
-            <label>นำเข้า .json <small>เปิดงานที่เคยส่งออก</small>
+            <label>นำเข้า .json <small>{cloudEnabled ? 'เป็นพื้นที่ใหม่' : 'เปิดงานที่เคยส่งออก'}</small>
               <input ref={fileRef} type="file" accept=".json,application/json" hidden
                 onChange={e => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; setMenu(false); }} />
             </label>
             <hr />
-            <button onClick={() => { setMenu(false); useStore.setState({ started: false, sel: null }); }}>เริ่มพื้นที่ใหม่… <small>เลือกแม่แบบ</small></button>
-            <button onClick={() => { setMenu(false); s.start('sample'); toast('เปิดตัวอย่างแล้ว · กดเลิกทำเพื่อกลับไปงานเดิม', { label: 'เลิกทำ', run: () => useStore.getState().undo() }); }}>
-              เปิดตัวอย่าง <small>ระบบงานก่อสร้าง</small></button>
+            {cloudEnabled ? (
+              <button onClick={() => { setMenu(false); closeWorkspace(); }}>พื้นที่ทั้งหมด… <small>สลับ / สร้างใหม่</small></button>
+            ) : <>
+              <button onClick={() => { setMenu(false); useStore.setState({ started: false, sel: null }); }}>เริ่มพื้นที่ใหม่… <small>เลือกแม่แบบ</small></button>
+              <button onClick={() => { setMenu(false); s.start('sample'); toast('เปิดตัวอย่างแล้ว · กดเลิกทำเพื่อกลับไปงานเดิม', { label: 'เลิกทำ', run: () => useStore.getState().undo() }); }}>
+                เปิดตัวอย่าง <small>ระบบงานก่อสร้าง</small></button>
+            </>}
             <hr />
             <button onClick={() => { setMenu(false); onTour(); }}>วิธีใช้ <small>?</small></button>
           </div>
         )}
       </div>
       <button className="tbtn icon hide-sm" onClick={onTour} title="วิธีใช้ (?)" aria-label="วิธีใช้">?</button>
+      <CloudBar />
     </header>
   );
 }

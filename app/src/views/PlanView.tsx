@@ -135,9 +135,10 @@ export function PlanView() {
     const add = (a: number, b: number, c: number, d: number) => { x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, c); y1 = Math.max(y1, d); };
     ws.groups.forEach(g => add(g.x * U, g.y * U, (g.x + g.w) * U, (g.y + g.h) * U));
     ws.thoughts.forEach(t => { if (t.layerId) add(t.x * U - CW / 2, t.y * U - CH / 2, t.x * U + CW / 2, t.y * U + CH / 2 + 54); });
-    if (!isFinite(x0)) { x0 = 0; y0 = 0; x1 = PW * U; y1 = PH * U; }
+    // ครอบทั้งแผ่นชั้นเสมอ (แผ่นขยายเองเมื่องานล้น) แล้วค่อยซูมเข้าเองได้
+    add(0, 0, PW * U, PH * U);
     x0 = Math.min(x0 - 40, -30); x1 += 60; y0 = Math.min(y0 - 30, -62); y1 += 40;
-    let w = Math.max(x1 - x0, 640), h = Math.max(y1 - y0, 380);
+    let w = x1 - x0, h = y1 - y0;
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const a = box.w / box.h; if (w / h < a) w = h * a; else h = w / a;
     return { x: cx - w / 2, y: cy - h / 2, w, h };

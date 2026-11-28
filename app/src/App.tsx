@@ -13,6 +13,7 @@ import { LINK_TYPES } from './model';
 export default function App() {
   const started = useStore(s => s.started);
   const tourDone = useStore(s => s.tourDone);
+  const readOnly = useStore(s => s.readOnly);
   const [tour, setTour] = useState(false);
   const closeTour = useCallback(() => { setTour(false); useStore.getState().setTourDone(true); }, []);
 
@@ -54,7 +55,7 @@ export default function App() {
   }, []);
 
   return (
-    <div className="app">
+    <div className={'app' + (readOnly ? ' ro' : '')}>
       <TopBar onTour={() => setTour(true)} />
       <div className="main">
         <Side />

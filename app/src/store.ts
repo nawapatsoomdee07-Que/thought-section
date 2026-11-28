@@ -3,6 +3,7 @@ import { persist, createJSONStorage, type StateStorage } from 'zustand/middlewar
 import type { Group, Layer, Link, LinkType, Thought, View, Workspace } from './types';
 import { HATCHES, LAYER_COLORS, emptyWorkspace, freeGroupRect, freeSpot, groupAt, templateB, uid } from './model';
 import { sampleWorkspace } from './sample';
+import { toast } from './ui';
 
 const HISTORY_MAX = 100;
 
@@ -15,6 +16,7 @@ interface UI {
   tourDone: boolean;
   lastPoured: string | null;
   focusDepth: FocusDepth;
+  readOnly: boolean; // ผู้ชมแบบดูอย่างเดียว (บัญชีทีม)
 }
 export type FocusDepth = 'direct' | 'chain';
 
@@ -77,6 +79,7 @@ const clone = (ws: Workspace): Workspace => JSON.parse(JSON.stringify(ws));
 export const useStore = create<State>()(persist((set, get) => {
   /** แก้ workspace แบบไม่ทับของเดิม (copy-on-write) พร้อมบันทึกประวัติสำหรับ Undo */
   const mut = (fn: (ws: Workspace) => void, commit = true) => {
+    if (get().readOnly) { if (commit) toast('พื้นที่นี้ดูได้อย่างเดียว · ขอสิทธิ์แก้จากเจ้าของ'); return; }
     if (commit) get().commit();
     const ws = clone(get().ws);
     fn(ws);
@@ -87,16 +90,16 @@ export const useStore = create<State>()(persist((set, get) => {
   return {
     ws: emptyWorkspace(),
     past: [], future: [],
-    view: 'plan', planLayer: null, sel: null, expanded: true, started: false, tourDone: false, lastPoured: null, focusDepth: 'direct',
+    view: 'plan', planLayer: null, sel: null, expanded: true, started: false, tourDone: false, lastPoured: null, focusDepth: 'direct', readOnly: false,
 
     commit: () => set(s => ({ past: [...s.past.slice(-HISTORY_MAX + 1), clone(s.ws)], future: [] })),
     undo: () => set(s => {
-      if (!s.past.length) return s;
+      if (!s.past.length || s.readOnly) return s;
       const ws = s.past[s.past.length - 1];
       return { ws, past: s.past.slice(0, -1), future: [clone(s.ws), ...s.future], sel: ws.thoughts.some(t => t.id === s.sel) ? s.sel : null };
     }),
     redo: () => set(s => {
-      if (!s.future.length) return s;
+      if (!s.future.length || s.readOnly) return s;
       const [ws, ...rest] = s.future;
       return { ws, future: rest, past: [...s.past, clone(s.ws)], sel: ws.thoughts.some(t => t.id === s.sel) ? s.sel : null };
     }),
