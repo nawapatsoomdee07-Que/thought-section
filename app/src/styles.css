@@ -62,7 +62,7 @@ kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--rule-2)
 .menu-pop hr { border: 0; border-top: 1px solid var(--rule); margin: 4px 0 }
 
 /* ───────── layout ───────── */
-.main { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 0; position: relative }
+.main { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 0; position: relative; overflow-x: clip } /* แผงพิมพ์เขียวที่ซ่อนอยู่นอกจอ ไม่ให้ดันหน้าให้เลื่อนแนวนอน */
 .center { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; min-width: 0; transition: margin .28s }
 .main.panel .center { margin-right: var(--panel-w) }
 
