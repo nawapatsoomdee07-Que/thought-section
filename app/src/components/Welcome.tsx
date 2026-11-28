@@ -32,7 +32,7 @@ export function Welcome() {
           <button className="start" onClick={() => start('sample')}>
             <span className="mini" aria-hidden="true">{[0, 2, 4].map(i => <i key={i} style={{ background: LAYER_COLORS[i], width: `${90 - i * 15}%` }} />)}</span>
             <b>เปิดตัวอย่าง</b>
-            <span>ระบบงานบริษัทก่อสร้าง 3 อาคาร 15 ความคิด ดูว่าเครื่องมือทำอะไรได้</span>
+            <span>กลุ่ม INFINI 4 บริษัท ตามต้นแบบของพี่เจ ดูว่าเครื่องมือทำอะไรได้</span>
           </button>
         </div>
         {hasWork && <p className="hint" style={{ padding: '0 30px 20px', margin: 0 }}>

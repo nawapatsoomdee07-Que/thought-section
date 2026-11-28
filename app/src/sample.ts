@@ -1,3 +1,5 @@
+import infiniRaw from '../samples/con-infini.json';
+import { normalizeWorkspace } from './model';
 import type { Workspace } from './types';
 import { LAYER_COLORS } from './model';
 
@@ -52,3 +54,6 @@ export function sampleWorkspace(): Workspace {
     ],
   };
 }
+
+/** ตัวอย่างกลุ่ม INFINI 4 บริษัท ตามต้นแบบของพี่เจ (ไฟล์เดียวกับ samples/con-infini.json) */
+export const infiniWorkspace = (): Workspace => normalizeWorkspace(JSON.parse(JSON.stringify(infiniRaw)));

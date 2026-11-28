@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
 import type { Company, Group, Layer, Link, LinkType, Thought, View, Workspace } from './types';
 import { COMPANY_COLORS, HATCHES, LAYER_COLORS, emptyWorkspace, freeGroupRect, freeSpot, groupAt, templateB, uid } from './model';
-import { sampleWorkspace } from './sample';
+import { infiniWorkspace } from './sample';
 import { toast } from './ui';
 
 const HISTORY_MAX = 100;
@@ -123,7 +123,7 @@ export const useStore = create<State>()(persist((set, get) => {
       const prev = get().ws;
       if (prev.thoughts.length || prev.layers.length) get().commit();
       let ws: Workspace;
-      if (kind === 'sample') ws = sampleWorkspace();
+      if (kind === 'sample') ws = infiniWorkspace();
       else {
         ws = emptyWorkspace();
         if (kind === 'B') ws.layers = templateB();

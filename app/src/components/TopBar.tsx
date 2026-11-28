@@ -100,7 +100,7 @@ export function TopBar({ onTour }: { onTour: () => void }) {
             ) : <>
               <button onClick={() => { setMenu(false); useStore.setState({ started: false, sel: null }); }}>เริ่มพื้นที่ใหม่… <small>เลือกแม่แบบ</small></button>
               <button onClick={() => { setMenu(false); s.start('sample'); toast('เปิดตัวอย่างแล้ว · กดเลิกทำเพื่อกลับไปงานเดิม', { label: 'เลิกทำ', run: () => useStore.getState().undo() }); }}>
-                เปิดตัวอย่าง <small>ระบบงานก่อสร้าง</small></button>
+                เปิดตัวอย่าง <small>กลุ่ม INFINI</small></button>
             </>}
             <hr />
             <button onClick={() => { setMenu(false); onTour(); }}>วิธีใช้ <small>?</small></button>

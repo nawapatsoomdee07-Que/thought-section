@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { cloud, cloudEnabled, type Invite, type Member, type Role, type WorkspaceInfo } from './client';
+import { cloud, cloudAvailable, cloudEnabled, switchMode, type Invite, type Member, type Role, type WorkspaceInfo } from './client';
 import { LAST_WS_KEY, closeWorkspace, createWorkspace, openWorkspace, useCloud } from './sync';
 import * as api from './api';
 import { emptyWorkspace, normalizeWorkspace, templateB, LAYER_COLORS } from '../model';
-import { sampleWorkspace } from '../sample';
+import { infiniWorkspace } from '../sample';
 import { toast, useDismiss } from '../ui';
 
 const ROLE_TH: Record<Role, string> = { owner: 'เจ้าของ', editor: 'แก้ได้', viewer: 'ดูอย่างเดียว' };
@@ -60,6 +60,7 @@ function SignIn() {
             {err && <p className="err">{err}</p>}
           </>
         )}
+        <button type="button" className="textbtn" onClick={() => switchMode('demo')}>ลองใช้โดยไม่ล็อกอิน (เซฟในเครื่องนี้)</button>
       </form>
     </div>
   );
@@ -92,7 +93,7 @@ function Picker() {
     try { await openWorkspace(w.id, w.role); } catch (e) { toast('เปิดไม่สำเร็จ: ' + (e as Error).message); } finally { setBusy(false); }
   };
   const create = async (content = (() => {
-    const ws = kind === 'sample' ? sampleWorkspace() : emptyWorkspace();
+    const ws = kind === 'sample' ? infiniWorkspace() : emptyWorkspace();
     if (kind === 'B') ws.layers = templateB();
     if (name.trim()) ws.name = name.trim();
     return ws;
@@ -128,7 +129,7 @@ function Picker() {
           <h3>สร้างพื้นที่ใหม่</h3>
           <input value={name} onChange={e => setName(e.target.value)} placeholder="ชื่อพื้นที่ เช่น ระบบงานบริษัท A" aria-label="ชื่อพื้นที่" />
           <div className="kinds" role="radiogroup" aria-label="เริ่มจาก">
-            {([['B', 'แม่แบบ B', 'Program → Data'], ['blank', 'หน้าเปล่า', 'สร้างชั้นเอง'], ['sample', 'ตัวอย่าง', 'ระบบงานก่อสร้าง']] as const).map(([k, t, d]) => (
+            {([['B', 'แม่แบบ B', 'Program → Data'], ['blank', 'หน้าเปล่า', 'สร้างชั้นเอง'], ['sample', 'ตัวอย่าง', 'กลุ่ม INFINI']] as const).map(([k, t, d]) => (
               <button type="button" key={k} className="kind" aria-pressed={kind === k} onClick={() => setKind(k)}>
                 <span className="mini" aria-hidden="true">{(k === 'blank' ? [] : LAYER_COLORS.slice(0, k === 'B' ? 5 : 3)).map(c => <i key={c} style={{ background: c }} />)}</span>
                 <b>{t}</b><span>{d}</span>
@@ -158,7 +159,12 @@ export function CloudBar() {
   const [menu, setMenu] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useDismiss(menu, ref, () => setMenu(false));
-  if (!cloudEnabled) return null;
+  if (!cloudEnabled) return cloudAvailable ? (
+    <div className="cloudbar">
+      <span className="demo-chip" title="งานเซฟในเบราว์เซอร์เครื่องนี้ · ล็อกอินเพื่อเก็บบนระบบและทำงานร่วมกับทีม">โหมดทดลอง · เซฟในเครื่องนี้</span>
+      <button className="tbtn" onClick={() => switchMode('team')}>ล็อกอิน (ทีม)</button>
+    </div>
+  ) : null;
   const others = peers.filter((p, i, a) => a.findIndex(x => x.email === p.email) === i);
   return (
     <div className="cloudbar">
