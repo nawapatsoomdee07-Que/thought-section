@@ -64,6 +64,10 @@ export function TopBar({ onTour }: { onTour: () => void }) {
       {sel?.layerId && (
         <div className="chip" title="โหมดโฟกัส: เห็นเฉพาะตัวที่เชื่อมอยู่">
           <span>โฟกัส · {sel.title}</span>
+          <span className="depth" role="group" aria-label="ความลึกของโฟกัส">
+            <button aria-pressed={s.focusDepth === 'direct'} onClick={() => s.setFocusDepth('direct')} title="เห็นเฉพาะตัวที่เชื่อมตรง">เชื่อมตรง</button>
+            <button aria-pressed={s.focusDepth === 'chain'} onClick={() => s.setFocusDepth('chain')} title="ไล่ตามลูกศรทั้งสาย ขึ้นไปหาต้นทางและลงไปจนสุด">ทั้งสาย</button>
+          </span>
           <button onClick={() => s.select(null)} aria-label="ออกจากโหมดโฟกัส (Esc)">×</button>
         </div>
       )}

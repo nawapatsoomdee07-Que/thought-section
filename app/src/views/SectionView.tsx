@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { relatedSet, useStore } from '../store';
+import { focusOf, useStore } from '../store';
 import { code, levelLabel, plateSize, sortedLayers } from '../model';
 import { SheetDefs } from '../ui';
 
@@ -21,7 +21,8 @@ export function SectionView() {
     return <div className="empty"><div className="empty-card"><h2>ยังไม่มีชั้นให้ตัด</h2><p>ภาพตัดจะเรียงชั้นจากบนสุดลงล่างสุด สร้างชั้นที่แผงซ้ายก่อน</p>
       <div className="row"><button className="tbtn" onClick={() => s.start('B')}>ใช้แม่แบบ B</button></div></div></div>;
   }
-  const rel = relatedSet(ws, s.sel);
+  const focus = focusOf(ws, s.sel, s.focusDepth);
+  const rel = focus?.nodes ?? null;
   const n = ls.length;
   const { w: PW } = plateSize(ws);
   const X0 = 190, top = 84, rowH = Math.max(70, Math.min(108, 560 / n)), bottom = top + rowH * n;
@@ -88,7 +89,7 @@ export function SectionView() {
       {/* เส้นเชื่อม */}
       {ws.links.map(k => {
         const a = pos.get(k.from), b = pos.get(k.to); if (!a || !b) return null;
-        const dim = rel && !(k.from === s.sel || k.to === s.sel);
+        const dim = focus && !focus.links.has(k.id);
         const oi = (outIdx.get(k.from) ?? -1) + 1, ii = (inIdx.get(k.to) ?? -1) + 1;
         outIdx.set(k.from, oi); inIdx.set(k.to, ii);
         let d: string;

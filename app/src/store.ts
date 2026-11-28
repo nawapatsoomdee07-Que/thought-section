@@ -14,7 +14,9 @@ interface UI {
   started: boolean; // ผ่านหน้าเริ่มต้นแล้ว
   tourDone: boolean;
   lastPoured: string | null;
+  focusDepth: FocusDepth;
 }
+export type FocusDepth = 'direct' | 'chain';
 
 interface Actions {
   // history
@@ -26,6 +28,7 @@ interface Actions {
   setPlanLayer(id: string): void;
   select(id: string | null): void;
   toggleExpanded(): void;
+  setFocusDepth(d: FocusDepth): void;
   setTourDone(v: boolean): void;
   // workspace
   start(kind: 'B' | 'blank' | 'sample'): void;
@@ -84,7 +87,7 @@ export const useStore = create<State>()(persist((set, get) => {
   return {
     ws: emptyWorkspace(),
     past: [], future: [],
-    view: 'plan', planLayer: null, sel: null, expanded: true, started: false, tourDone: false, lastPoured: null,
+    view: 'plan', planLayer: null, sel: null, expanded: true, started: false, tourDone: false, lastPoured: null, focusDepth: 'direct',
 
     commit: () => set(s => ({ past: [...s.past.slice(-HISTORY_MAX + 1), clone(s.ws)], future: [] })),
     undo: () => set(s => {
@@ -105,6 +108,7 @@ export const useStore = create<State>()(persist((set, get) => {
       set(t?.layerId ? { sel, planLayer: t.layerId } : { sel });
     },
     toggleExpanded: () => set(s => ({ expanded: !s.expanded })),
+    setFocusDepth: focusDepth => set({ focusDepth }),
     setTourDone: tourDone => set({ tourDone }),
 
     start: kind => {
@@ -234,16 +238,36 @@ export const useStore = create<State>()(persist((set, get) => {
 }, {
   name: 'thought-section:v1',
   storage: createJSONStorage(() => safeStorage),
-  partialize: s => ({ ws: s.ws, view: s.view, planLayer: s.planLayer, expanded: s.expanded, started: s.started, tourDone: s.tourDone }),
+  partialize: s => ({ ws: s.ws, view: s.view, planLayer: s.planLayer, expanded: s.expanded, started: s.started, tourDone: s.tourDone, focusDepth: s.focusDepth }),
 }));
 
 /* ───── selectors ───── */
 export const useWs = () => useStore(s => s.ws);
 export const linksOf = (ws: Workspace, id: string) => ws.links.filter(k => k.from === id || k.to === id);
-/** โฟกัส: ตัวที่เลือก + ทุกตัวที่เชื่อมตรง */
-export function relatedSet(ws: Workspace, sel: string | null): Set<string> | null {
+/** โฟกัส: ตัวที่เลือก + ทุกตัวที่เชื่อมตรง ('direct')
+ *  หรือไล่ทั้งสาย ('chain'): ตามลูกศรไปข้างหน้าจนสุด และย้อนกลับไปหาต้นทางจนสุด (ไม่กระจายไปทุกทิศ จึงไม่สว่างทั้งภาพ) */
+export interface Focus { nodes: Set<string>; links: Set<string> }
+export function focusOf(ws: Workspace, sel: string | null, depth: FocusDepth = 'direct'): Focus | null {
   if (!sel) return null;
-  const s = new Set([sel]);
-  linksOf(ws, sel).forEach(k => { s.add(k.from); s.add(k.to); });
-  return s;
+  const nodes = new Set([sel]), links = new Set<string>();
+  if (depth === 'direct') {
+    linksOf(ws, sel).forEach(k => { nodes.add(k.from); nodes.add(k.to); links.add(k.id); });
+    return { nodes, links };
+  }
+  const walk = (dir: 'down' | 'up') => {
+    const seen = new Set([sel]); const q = [sel];
+    while (q.length) {
+      const id = q.shift()!;
+      for (const k of ws.links) {
+        const [a, b] = dir === 'down' ? [k.from, k.to] : [k.to, k.from];
+        if (a !== id) continue;
+        links.add(k.id); nodes.add(b);
+        if (!seen.has(b)) { seen.add(b); q.push(b); }
+      }
+    }
+  };
+  walk('down'); walk('up');
+  return { nodes, links };
 }
+/** ใช้ในจุดที่ต้องการแค่ชุดความคิด */
+export const relatedSet = (ws: Workspace, sel: string | null, depth: FocusDepth = 'direct') => focusOf(ws, sel, depth)?.nodes ?? null;

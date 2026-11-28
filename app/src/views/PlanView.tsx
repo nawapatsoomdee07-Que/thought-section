@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { linksOf, relatedSet, useStore } from '../store';
+import { focusOf, linksOf, useStore } from '../store';
 import { LINK, code, levelLabel, plateSize, sortedLayers } from '../model';
 import type { Thought } from '../types';
 import { SheetDefs, toast } from '../ui';
@@ -125,7 +125,8 @@ export function PlanView() {
     );
   }
 
-  const rel = relatedSet(ws, s.sel);
+  const focus = focusOf(ws, s.sel, s.focusDepth);
+  const rel = focus?.nodes ?? null;
   const ts = ws.thoughts.filter(t => t.layerId === lay.id);
 
   // กรอบ "พอดีกับงาน": ครอบทุกอาคารและความคิดของทุกชั้น (ทุกชั้นใช้กรอบเดียวกัน สลับชั้นแล้วตำแหน่งตรงกันเหมือนแปลนซ้อน)
@@ -222,7 +223,7 @@ export function PlanView() {
           const a = ws.thoughts.find(t => t.id === k.from)!, b = ws.thoughts.find(t => t.id === k.to)!;
           if (a.layerId !== lay.id || b.layerId !== lay.id) return null;
           const pa = edge(P(a), P(b)), pb = edge(P(b), P(a));
-          const dim = rel && !(k.from === s.sel || k.to === s.sel);
+          const dim = focus && !focus.links.has(k.id);
           const d = `M${pa.x} ${pa.y}L${pb.x} ${pb.y}`;
           return (
             <g key={k.id} className={dim ? 'dim' : ''}>
@@ -255,7 +256,7 @@ export function PlanView() {
                 const x = p.x - CW / 2 + (i % 2) * 92, y = p.y + CH / 2 + 6 + Math.floor(i / 2) * 24; const c = LINK[k.type].color;
                 const dash = k.type === 'call' ? '5 3' : k.type === 'handoff' ? '1 3' : undefined;
                 return (
-                  <g key={k.id} className={'riser' + (rel && !(t.id === s.sel || o.id === s.sel) ? ' dim' : '')} data-jump={o.id}>
+                  <g key={k.id} className={'riser' + (focus && !focus.links.has(k.id) ? ' dim' : '')} data-jump={o.id}>
                     <title>{k.from === t.id ? 'ส่งออกไป' : 'รับจาก'} “{o.title}” · {LINK[k.type].th}</title>
                     <rect x={x} y={y} width="88" height="20" rx="10" fill="#F8F7F3" stroke={c} strokeWidth="1.2" strokeDasharray={dash} strokeLinecap="round" />
                     <text x={x + 10} y={y + 14} fontSize="10" fill={c} className="mono">{ol ? (up ? '▲ ' : '▼ ') + clip(ol.name, 9) : '◇ โต๊ะร่าง'}</text>
