@@ -216,8 +216,8 @@ kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--rule-2)
 .pour .lbl small { font-family: var(--sans); font-weight: 400; font-size: 11.5px; color: var(--ink-3) }
 .pour .in { display: flex; align-items: center; gap: 6px; border: 1px solid var(--ink); background: var(--paper-2); border-radius: 4px; padding: 0 6px 0 10px }
 .pour .in:focus-within { box-shadow: 0 0 0 3px var(--gold-soft) }
-.pour input { flex: 1; min-width: 0; border: 0; background: none; font-size: 15px; padding: 11px 0; outline: none }
-.pour input::placeholder { color: var(--ink-3) }
+.pour .in input { flex: 1; min-width: 0; border: 0; background: none; font-size: 15px; padding: 11px 0; outline: none }
+.pour .in input::placeholder { color: var(--ink-3) }
 .mic { border: 1px solid var(--rule-2); background: var(--paper); width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0 }
 .mic svg { width: 14px; height: 14px; fill: var(--ink-2) }
 .mic.on { background: var(--handoff); border-color: var(--handoff); animation: pulse 1.4s infinite }
@@ -230,6 +230,8 @@ kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--rule-2)
 .split .hint { margin-bottom: 8px }
 .split ul { list-style: none; margin: 0 0 10px; padding: 0; overflow: auto }
 .split li { display: flex; gap: 8px; align-items: flex-start; padding: 5px 2px; border-bottom: 1px solid var(--rule); font-size: 13px }
+.split li input { flex: none; margin: 3px 0 0; accent-color: var(--ink) }
+.split li label { flex: 1; text-align: left; cursor: pointer }
 .split .row { display: flex; gap: 6px; justify-content: flex-end }
 .drafts { padding: 13px 16px 14px; min-width: 0 }
 .drafts .hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px }
