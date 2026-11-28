@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Edges, Html, Line, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { focusOf, useStore, type Focus } from '../store';
-import { LINK, LINK_TYPES, code, levelLabel, plateSize, sortedLayers } from '../model';
+import { LINK, LINK_TYPES, code, districtOf, levelLabel, plateSize, sortedLayers } from '../model';
 import type { LinkType, Workspace } from '../types';
 import { LineSample } from '../ui';
 import { useOverlay } from '../components/Overlays';
@@ -41,11 +41,11 @@ function pattern(a: THREE.Vector3, b: THREE.Vector3, type: LinkType, r: number, 
 interface SceneProps {
   gap: number; PW: number; PH: number;
   focus: Focus | null; hover: string | null; hoverFocus: Focus | null;
-  hidden: Set<string>; types: Set<LinkType>; linkFrom: string | null;
+  hidden: Set<string>; hiddenCo: Set<string>; types: Set<LinkType>; linkFrom: string | null;
   onHover: (id: string | null) => void; onPick: (id: string, e: { clientX: number; clientY: number }) => void;
 }
 
-function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom, onHover, onPick }: SceneProps) {
+function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, hiddenCo, types, linkFrom, onHover, onPick }: SceneProps) {
   const s = useStore();
   const ws = s.ws;
   const layers = sortedLayers(ws);
@@ -53,7 +53,13 @@ function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom,
   const ly = (order: number) => (n - 1 - order) * gap;
   const wx = (x: number) => x - PW / 2, wz = (y: number) => y - PH / 2;
   const topY = (n - 1) * gap;
-  const placed = ws.thoughts.filter(t => t.layerId && !hidden.has(t.layerId));
+  // ซ่อนบริษัท = ซ่อนอาคารของบริษัทนั้น และความคิดที่อยู่ในอาคารเหล่านั้น
+  const groupOff = (gid: string | null | undefined) => {
+    if (!gid || !hiddenCo.size) return false;
+    const g = ws.groups.find(x => x.id === gid); return !!g?.companyId && hiddenCo.has(g.companyId);
+  };
+  const shownGroups = ws.groups.filter(g => !groupOff(g.id));
+  const placed = ws.thoughts.filter(t => t.layerId && !hidden.has(t.layerId) && !groupOff(t.groupId));
   const manyLabels = placed.length > LABEL_LIMIT;
 
   const gridGeom = useMemo(() => {
@@ -66,7 +72,7 @@ function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom,
   // เส้นข้ามชั้น = "เสาแสง" แนวดิ่งที่ต้นทาง แล้ววิ่งบนแผ่นปลายทางไปหาเป้า (เหมือน riser งานระบบอาคาร)
   const links = useMemo(() => ws.links.map(k => {
     const a = ws.thoughts.find(t => t.id === k.from), b = ws.thoughts.find(t => t.id === k.to);
-    if (!a?.layerId || !b?.layerId || hidden.has(a.layerId) || hidden.has(b.layerId) || !types.has(k.type)) return null;
+    if (!a?.layerId || !b?.layerId || hidden.has(a.layerId) || hidden.has(b.layerId) || !types.has(k.type) || groupOff(a.groupId) || groupOff(b.groupId)) return null;
     const la = ws.layers.find(l => l.id === a.layerId)!, lb = ws.layers.find(l => l.id === b.layerId)!;
     const ya = ly(la.order) + 1.2, yb = ly(lb.order) + 1.2;
     const A = new THREE.Vector3(wx(a.x), ya, wz(a.y)), M = new THREE.Vector3(wx(a.x), yb, wz(a.y)), B = new THREE.Vector3(wx(b.x), yb, wz(b.y));
@@ -84,7 +90,7 @@ function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom,
     }
     return { k, pieces, glow: vertical ? { x: A.x, z: A.z, y: (ya + yb) / 2, h: Math.abs(ya - yb) } : null };
   }).filter(Boolean) as { k: Workspace['links'][0]; pieces: Piece[]; glow: { x: number; y: number; z: number; h: number } | null }[],
-  [ws, gap, PW, PH, hidden, types]); // eslint-disable-line react-hooks/exhaustive-deps
+  [ws, gap, PW, PH, hidden, hiddenCo, types]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** สถานะของความคิดแต่ละก้อน: ปกติ / เด่น (ชี้หรือโฟกัส) / จาง */
   const nodeState = (id: string) => {
@@ -112,7 +118,17 @@ function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom,
             {!off && <>
               <mesh position={[0, 0, PH / 2 - .2]}><boxGeometry args={[PW, .54, .5]} /><meshBasicMaterial color={l.color} /></mesh>
               <lineSegments geometry={gridGeom}><lineBasicMaterial color={INK} transparent opacity={.07} /></lineSegments>
-              {ws.groups.map(g => (
+              {/* แผ่นล่างสุด: ทาสีย่านบริษัท ให้เห็นว่าอาคารไหนอยู่บริษัทเดียวกัน */}
+              {l.order === n - 1 && ws.companies.filter(c => !hiddenCo.has(c.id)).map(c => {
+                const d = districtOf(ws, c.id); if (!d) return null;
+                return (
+                  <mesh key={c.id} rotation-x={-Math.PI / 2} position={[wx(d.x + d.w / 2), .28, wz(d.y + d.h / 2)]}>
+                    <planeGeometry args={[d.w, d.h]} />
+                    <meshBasicMaterial color={c.color} transparent opacity={.5} depthWrite={false} />
+                  </mesh>
+                );
+              })}
+              {shownGroups.map(g => (
                 <group key={g.id}>
                   <Line points={[[wx(g.x), .3, wz(g.y)], [wx(g.x + g.w), .3, wz(g.y)], [wx(g.x + g.w), .3, wz(g.y + g.h)], [wx(g.x), .3, wz(g.y + g.h)], [wx(g.x), .3, wz(g.y)]]}
                     color={INK} lineWidth={1} dashed dashSize={1.4} gapSize={.9} transparent opacity={.6} />
@@ -125,7 +141,7 @@ function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom,
             <Html position={[wx(-4), 0, wz(PH)]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
               <div className={'ll' + (off ? ' off' : '')}>{levelLabel(l)}<b>{l.name}</b></div>
             </Html>
-            {!off && ws.thoughts.filter(t => t.layerId === l.id).map(t => {
+            {!off && ws.thoughts.filter(t => t.layerId === l.id && !groupOff(t.groupId)).map(t => {
               const st = nodeState(t.id);
               const isSel = s.sel === t.id, isSrc = linkFrom === t.id;
               const showLabel = !manyLabels || st === 'lit' || hover === t.id || isSel;
@@ -161,8 +177,24 @@ function Scene({ gap, PW, PH, focus, hover, hoverFocus, hidden, types, linkFrom,
         );
       })}
 
+      {/* ย่านบริษัท: พื้นสีอ่อนใต้ชั้นล่างสุด + ชื่อบริษัท */}
+      {ws.companies.filter(c => !hiddenCo.has(c.id)).map(c => {
+        const d = districtOf(ws, c.id); if (!d) return null;
+        return (
+          <group key={c.id}>
+            <mesh rotation-x={-Math.PI / 2} position={[wx(d.x + d.w / 2), -1.2, wz(d.y + d.h / 2)]}>
+              <planeGeometry args={[d.w, d.h]} />
+              <meshBasicMaterial color={c.color} transparent opacity={.55} depthWrite={false} side={THREE.DoubleSide} />
+            </mesh>
+            <Html position={[wx(d.x + 1), -1.2, wz(d.y + d.h)]} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+              <div className="cl" style={{ borderColor: c.color }}>{c.name.toUpperCase()}</div>
+            </Html>
+          </group>
+        );
+      })}
+
       {/* เสามุมอาคาร: ผังพื้นทะลุทุกชั้น */}
-      {ws.groups.map(g => (
+      {shownGroups.map(g => (
         <group key={g.id}>
           {[[g.x, g.y], [g.x + g.w, g.y], [g.x + g.w, g.y + g.h], [g.x, g.y + g.h]].map(([x, y], i) => (
             <Line key={i} points={[[wx(x), -.3, wz(y)], [wx(x), topY + 3, wz(y)]]} color={INK} lineWidth={1} dashed dashSize={.8} gapSize={.8} transparent opacity={.4} />
@@ -262,6 +294,7 @@ export function AxonView() {
   const [spin, setSpin] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [hiddenCo, setHiddenCo] = useState<Set<string>>(new Set());
   const [types, setTypes] = useState<Set<LinkType>>(new Set(LINK_TYPES));
   const [linkFrom, setLinkFrom] = useState<string | null>(null);
   const [filters, setFilters] = useState(false);
@@ -304,7 +337,7 @@ export function AxonView() {
         <OrbitControls makeDefault enableDamping dampingFactor={.08} minPolarAngle={0} maxPolarAngle={Math.PI * .55} minZoom={1} maxZoom={80}
           autoRotate={spin} autoRotateSpeed={.6} />
         <Scene gap={gap} PW={PW} PH={PH} focus={focus} hover={hover} hoverFocus={hoverFocus}
-          hidden={hidden} types={types} linkFrom={linkFrom} onHover={setHover} onPick={onPick} />
+          hidden={hidden} hiddenCo={hiddenCo} types={types} linkFrom={linkFrom} onHover={setHover} onPick={onPick} />
       </Canvas>
 
       <div className="axon-tools" aria-label="เครื่องมือภาพรวม">
@@ -317,9 +350,18 @@ export function AxonView() {
           </div>
           <button className={'pill' + (spin ? ' on' : '')} aria-pressed={spin} onClick={() => setSpin(!spin)} title="หมุนช้าๆ รอบตัว เพื่อมองหาความเชื่อมโยงใหม่">⟳ หมุนช้า</button>
           <button className={'pill' + (filters || hidden.size || types.size < 3 ? ' on' : '')} aria-expanded={filters} onClick={() => setFilters(!filters)}>
-            ตัวกรอง{hidden.size + (3 - types.size) ? ` · ${hidden.size + 3 - types.size}` : ''} ▾</button>
+            ตัวกรอง{hidden.size + hiddenCo.size + (3 - types.size) ? ` · ${hidden.size + hiddenCo.size + 3 - types.size}` : ''} ▾</button>
         </div>
         {filters && <>
+          {ws.companies.length > 0 && (
+            <div className="row">
+              <span className="k">บริษัท</span>
+              {ws.companies.map(c => (
+                <button key={c.id} className={'pill' + (hiddenCo.has(c.id) ? '' : ' on')} aria-pressed={!hiddenCo.has(c.id)} onClick={() => setHiddenCo(toggle(hiddenCo, c.id))}
+                  title={`แสดง/ซ่อนบริษัท ${c.name}`}><i style={{ background: c.color }} />{c.name}</button>
+              ))}
+            </div>
+          )}
           <div className="row">
             <span className="k">เส้น</span>
             {LINK_TYPES.map(t => (
@@ -334,7 +376,7 @@ export function AxonView() {
               <button key={l.id} className={'pill' + (hidden.has(l.id) ? '' : ' on')} aria-pressed={!hidden.has(l.id)} onClick={() => setHidden(toggle(hidden, l.id))}
                 title={`แสดง/ซ่อนชั้น ${l.name}`}><i style={{ background: l.color }} />{l.name}</button>
             ))}
-            {(hidden.size > 0 || types.size < 3) && <button className="pill link" onClick={() => { setHidden(new Set()); setTypes(new Set(LINK_TYPES)); }}>แสดงทั้งหมด</button>}
+            {(hidden.size > 0 || hiddenCo.size > 0 || types.size < 3) && <button className="pill link" onClick={() => { setHidden(new Set()); setHiddenCo(new Set()); setTypes(new Set(LINK_TYPES)); }}>แสดงทั้งหมด</button>}
           </div>
         </>}
       </div>

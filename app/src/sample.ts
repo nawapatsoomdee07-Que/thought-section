@@ -13,6 +13,7 @@ export function sampleWorkspace(): Workspace {
     name: 'ตัวอย่าง · ระบบงานก่อสร้าง',
     nextNo: 20,
     layers: L.map((name, i) => ({ id: 'L' + (i + 1), name, color: LAYER_COLORS[i], order: i })),
+    companies: [],
     groups: [
       { id: 'G1', name: 'Project Hub', hatch: 'diag', x: 4, y: 4, w: 28, h: 40 },
       { id: 'G2', name: 'Procurement', hatch: 'dots', x: 36, y: 4, w: 28, h: 40 },

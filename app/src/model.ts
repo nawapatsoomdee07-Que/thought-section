@@ -1,4 +1,4 @@
-import type { Hatch, Layer, LinkType, Thought, Workspace } from './types';
+import type { Company, Group, Hatch, Layer, LinkType, Thought, Workspace } from './types';
 
 export const LINK: Record<LinkType, { th: string; en: string; color: string; pattern: string }> = {
   data: { th: 'ส่งข้อมูล', en: 'data', color: '#2F5D7C', pattern: 'ทึบ' },
@@ -9,6 +9,8 @@ export const LINK_TYPES: LinkType[] = ['data', 'call', 'handoff'];
 
 /** สีชั้น: น้ำหนักเทาอุ่นจากเข้มไปอ่อน (บอกลำดับ) + สีหม่นเผื่อเลือก — ไม่ชนสีเส้นเชื่อม */
 export const LAYER_COLORS = ['#3F3A33', '#5E564A', '#7D7466', '#9A9183', '#B2AA9C', '#5F6B5A', '#55636E', '#7A6152', '#6E6A86'];
+/** สีย่านบริษัท: โทนดินอ่อนมาก ใช้เป็นพื้นรองใต้อาคาร ไม่ชนสีเส้นเชื่อม */
+export const COMPANY_COLORS = ['#C9B994', '#A9B8A2', '#B9AABB', '#A8B4BF', '#C4A99A', '#B5B39A'];
 export const HATCHES: Hatch[] = ['diag', 'dots', 'horiz', 'cross', 'vert', 'back'];
 
 export const PLATE_MIN_W = 100;
@@ -46,14 +48,25 @@ export function freeSpot(ws: Workspace, layerId: string, groupId: string | null)
 
 export function freeGroupRect(ws: Workspace) {
   const right = ws.groups.reduce((m, g) => Math.max(m, g.x + g.w), 0);
-  return { x: right ? right + 4 : 4, y: 4, w: 28, h: 40 };
+  return { x: right ? right + 6 : 4, y: 4, w: 28, h: 40 };
 }
+
+/** ย่านของบริษัท = กรอบที่ครอบทุกอาคารของบริษัทนั้น (ไม่มีอาคาร = ไม่มีย่าน) */
+export function districtOf(ws: Workspace, companyId: string, pad = 2.5) {
+  const gs = ws.groups.filter(g => g.companyId === companyId);
+  if (!gs.length) return null;
+  const x0 = Math.min(...gs.map(g => g.x)) - pad, y0 = Math.min(...gs.map(g => g.y)) - pad;
+  const x1 = Math.max(...gs.map(g => g.x + g.w)) + pad, y1 = Math.max(...gs.map(g => g.y + g.h)) + pad + 5;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+export const companyOfGroup = (ws: Workspace, g?: Group | null): Company | null =>
+  (g?.companyId && ws.companies.find(c => c.id === g.companyId)) || null;
 
 export const templateB = (): Layer[] =>
   ['Program', 'Workflow', 'Feature', 'Function', 'Data'].map((name, i) => ({ id: uid('L'), name, color: LAYER_COLORS[i], order: i }));
 
 export const emptyWorkspace = (name = 'พื้นที่ความคิดใหม่'): Workspace =>
-  ({ version: 1, name, nextNo: 1, layers: [], groups: [], thoughts: [], links: [] });
+  ({ version: 1, name, nextNo: 1, layers: [], companies: [], groups: [], thoughts: [], links: [] });
 
 /** ตรวจและเติมค่าที่ขาดเมื่อนำเข้าไฟล์ .json — ไฟล์เสียจะถูกปฏิเสธ ไม่ทับงานเดิม */
 export function normalizeWorkspace(raw: unknown): Workspace {
@@ -62,8 +75,12 @@ export function normalizeWorkspace(raw: unknown): Workspace {
     throw new Error('ไฟล์นี้ไม่ใช่พื้นที่ความคิด (.json ของเครื่องมือนี้)');
   const layers: Layer[] = [...r.layers].sort((a, b) => (+a.order || 0) - (+b.order || 0))
     .map((l, i) => ({ id: String(l.id), name: String(l.name ?? 'ชั้น'), color: l.color || LAYER_COLORS[i % LAYER_COLORS.length], order: i }));
-  const groups = (r.groups ?? []).map((g, i) => ({
-    id: String(g.id), name: String(g.name ?? 'อาคาร'), hatch: (HATCHES as string[]).includes(g.hatch as string) ? g.hatch as Hatch : HATCHES[i % HATCHES.length],
+  const companies: Company[] = (Array.isArray(r.companies) ? r.companies : []).map((c, i) => ({
+    id: String(c.id), name: String(c.name ?? 'บริษัท'), color: c.color || COMPANY_COLORS[i % COMPANY_COLORS.length],
+  }));
+  const cids = new Set(companies.map(c => c.id));
+  const groups: Group[] = (r.groups ?? []).map((g, i) => ({
+    id: String(g.id), name: String(g.name ?? 'อาคาร'), companyId: g.companyId && cids.has(g.companyId) ? g.companyId : null, hatch: (HATCHES as string[]).includes(g.hatch as string) ? g.hatch as Hatch : HATCHES[i % HATCHES.length],
     x: +g.x || 4, y: +g.y || 4, w: +g.w || 28, h: +g.h || 40,
   }));
   const lids = new Set(layers.map(l => l.id)), gids = new Set(groups.map(g => g.id));
@@ -77,6 +94,6 @@ export function normalizeWorkspace(raw: unknown): Workspace {
   const tids = new Set(thoughts.map(t => t.id));
   const links = (r.links ?? []).filter(k => tids.has(k.from) && tids.has(k.to) && k.from !== k.to)
     .map(k => ({ ...k, type: (['data', 'call', 'handoff'] as string[]).includes(k.type) ? k.type : 'data' }));
-  return { version: 1, name: String(r.name ?? 'พื้นที่ความคิด'), nextNo: Math.max(n, +(r.nextNo ?? 0)), layers, groups, thoughts, links } as Workspace;
+  return { version: 1, name: String(r.name ?? 'พื้นที่ความคิด'), nextNo: Math.max(n, +(r.nextNo ?? 0)), layers, companies, groups, thoughts, links } as Workspace;
 }
 

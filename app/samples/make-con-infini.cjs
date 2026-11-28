@@ -3,10 +3,17 @@
 const fs = require('fs');
 const C = ['#3F3A33', '#5E564A', '#7D7466', '#9A9183', '#B2AA9C'];
 const layers = ['Program', 'Workflow', 'Feature', 'Function', 'Data'].map((name, i) => ({ id: 'L' + (i + 1), name, color: C[i], order: i }));
+// บริษัทในกลุ่ม INFINI (จากต้นแบบ Towerlink) — แตกเป็นโปรแกรมแล้วเฉพาะ CON INFINI
+const companies = [
+  { id: 'C1', name: 'CON INFINI', color: '#C9B994' },
+  { id: 'C2', name: 'INFINI A.I.', color: '#A9B8A2' },
+  { id: 'C3', name: 'INFINI DESTECH', color: '#B9AABB' },
+  { id: 'C4', name: 'INFINI CHATIA', color: '#A8B4BF' },
+];
 const groups = [
-  { id: 'G1', name: 'Project Hub', hatch: 'diag', x: 4, y: 4, w: 28, h: 40 },
-  { id: 'G2', name: 'Procurement', hatch: 'dots', x: 36, y: 4, w: 28, h: 40 },
-  { id: 'G3', name: 'Site Control', hatch: 'horiz', x: 68, y: 4, w: 28, h: 40 },
+  { id: 'G1', name: 'Project Hub', companyId: 'C1', hatch: 'diag', x: 4, y: 4, w: 28, h: 40 },
+  { id: 'G2', name: 'Procurement', companyId: 'C1', hatch: 'dots', x: 36, y: 4, w: 28, h: 40 },
+  { id: 'G3', name: 'Site Control', companyId: 'C1', hatch: 'horiz', x: 68, y: 4, w: 28, h: 40 },
 ];
 const X = { G1: 18, G2: 50, G3: 82 };
 const SRC = 'ต้นแบบ Towerlink (CON INFINI)';
@@ -68,6 +75,6 @@ L('sc.w1', 'sc.fn1', 'call', 'สมมุติ: ของมาถึง เ�
 L('sc.fn1', 'sc.f1', 'call', 'สมมุติ: ตรวจรับตามเช็กลิสต์');
 L('sc.d1', 'sc.fn1', 'data', 'สมมุติ: ตรวจรับเทียบกับเลขที่ใบสั่งซื้อ');
 
-const ws = { version: 1, name: 'CON INFINI · ระบบโปรแกรม (ตัวอย่างตามต้นแบบพี่เจ)', nextNo: n + 1, layers, groups, thoughts, links };
+const ws = { version: 1, name: 'กลุ่ม INFINI · ระบบโปรแกรม (ตัวอย่างตามต้นแบบพี่เจ)', nextNo: n + 1, layers, companies, groups, thoughts, links };
 fs.writeFileSync(process.argv[2], JSON.stringify(ws, null, 2));
 console.log(thoughts.length, 'thoughts', links.length, 'links');

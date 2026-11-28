@@ -11,10 +11,18 @@ export interface Layer {
   order: number; // 0 = ชั้นบนสุด
 }
 
-/** อาคาร = กลุ่มแนวราบที่ผู้ใช้ตั้งเอง (บริษัท / โปรแกรม) เป็นผังพื้นที่ทะลุทุกชั้น */
+/** บริษัท = กลุ่มของอาคาร (ย่าน) เช่น CON INFINI, INFINI A.I. — ไม่บังคับ */
+export interface Company {
+  id: string;
+  name: string;
+  color: string; // สีพื้นย่าน (อ่อนมาก) แยกบริษัทออกจากกัน
+}
+
+/** อาคาร = โปรแกรม เป็นผังพื้นที่ทะลุทุกชั้น สังกัดบริษัทหรือไม่ก็ได้ */
 export interface Group {
   id: string;
   name: string;
+  companyId?: string | null; // null = ไม่สังกัดบริษัท
   hatch: Hatch; // อาคารแยกกันด้วยลายแรเงา เพื่อสงวนสีไว้ให้เส้นเชื่อม
   x: number;
   y: number;
@@ -50,6 +58,7 @@ export interface Workspace {
   name: string;
   nextNo: number;
   layers: Layer[];
+  companies: Company[];
   groups: Group[];
   thoughts: Thought[];
   links: Link[];

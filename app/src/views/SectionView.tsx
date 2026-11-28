@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { focusOf, useStore } from '../store';
-import { code, levelLabel, plateSize, sortedLayers } from '../model';
+import { code, districtOf, levelLabel, plateSize, sortedLayers } from '../model';
 import { SheetDefs } from '../ui';
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
@@ -45,7 +45,7 @@ export function SectionView() {
   const left = Math.min(-10, minX - 10);
   const outIdx = new Map<string, number>(), inIdx = new Map<string, number>();
   // ขนาดที่อ่านได้: ไม่ย่อเล็กกว่า 80% ถ้าจอแคบให้เลื่อนดูด้านข้างแทน
-  const vbW = maxX + 40 - left, vbH = bottom + 64;
+  const vbW = maxX + 40 - left, vbH = bottom + (ws.companies.length ? 84 : 64);
   const k = Math.max(.8, Math.min(box.w / vbW, box.h / vbH, 1.25));
   return (
     <div ref={wrap} style={{ position: 'absolute', inset: 0, overflow: 'auto' }}>
@@ -57,6 +57,17 @@ export function SectionView() {
       <text x="0" y="50" fontSize="22" fontWeight="600" style={{ fontFamily: 'var(--serif-th)' }}>สายความคิด จากบนสุดลงถึง{ls[n - 1].name}</text>
 
       {/* อาคาร: ภายในแรเงา, ผนังและพื้นที่ถูกตัดเป็นสีทึบ ตามธรรมเนียมภาพตัด */}
+      {/* บริษัท: แถบใต้ชื่ออาคาร บอกว่าอาคารไหนอยู่ย่านเดียวกัน */}
+      {ws.companies.map(c => {
+        const d = districtOf(ws, c.id, 0); if (!d) return null;
+        const x1 = sx(d.x), x2 = sx(d.x + d.w);
+        return (
+          <g key={c.id}>
+            <rect x={x1} y={bottom + 42} width={x2 - x1} height="18" rx="3" fill={c.color} fillOpacity=".55" />
+            <text x={(x1 + x2) / 2} y={bottom + 55} textAnchor="middle" className="mono" fontSize="10" letterSpacing="2" fill="#5C564C">{c.name.toUpperCase()}</text>
+          </g>
+        );
+      })}
       {ws.groups.map(g => {
         const x1 = sx(g.x), x2 = sx(g.x + g.w);
         return (

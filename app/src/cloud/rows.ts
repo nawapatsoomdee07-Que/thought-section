@@ -2,15 +2,16 @@
  * แปลงข้อมูลระหว่างแอป (Workspace) กับตารางในฐานข้อมูล และหาส่วนที่เปลี่ยน
  * ฟังก์ชันล้วน ไม่แตะเครือข่าย — ทดสอบได้ง่าย
  */
-import type { Group, Layer, Link, Thought, Workspace } from '../types';
+import type { Company, Group, Layer, Link, Thought, Workspace } from '../types';
 
-export type Table = 'layers' | 'groups' | 'thoughts' | 'links';
-export const TABLES: Table[] = ['layers', 'groups', 'thoughts', 'links'];
+export type Table = 'layers' | 'companies' | 'groups' | 'thoughts' | 'links';
+export const TABLES: Table[] = ['layers', 'companies', 'groups', 'thoughts', 'links'];
 export type Row = Record<string, unknown> & { id: string };
 
 export const toRow = {
   layers: (l: Layer): Row => ({ id: l.id, name: l.name, color: l.color, ord: l.order }),
-  groups: (g: Group): Row => ({ id: g.id, name: g.name, hatch: g.hatch, x: g.x, y: g.y, w: g.w, h: g.h }),
+  companies: (c: Company): Row => ({ id: c.id, name: c.name, color: c.color }),
+  groups: (g: Group): Row => ({ id: g.id, name: g.name, company_id: g.companyId ?? null, hatch: g.hatch, x: g.x, y: g.y, w: g.w, h: g.h }),
   thoughts: (t: Thought): Row => ({
     id: t.id, no: t.no, title: t.title, layer_id: t.layerId, group_id: t.groupId, x: t.x, y: t.y,
     origin: t.origin ?? null, tools: t.tools ?? null, how_to: t.howTo ?? null, hotlink: t.hotlink ?? null,
@@ -22,7 +23,8 @@ export const toRow = {
 const opt = (v: unknown) => (v === null || v === undefined || v === '' ? undefined : String(v));
 export const fromRow = {
   layers: (r: Row): Layer => ({ id: r.id, name: String(r.name), color: String(r.color), order: Number(r.ord) }),
-  groups: (r: Row): Group => ({ id: r.id, name: String(r.name), hatch: r.hatch as Group['hatch'], x: +r.x!, y: +r.y!, w: +r.w!, h: +r.h! }),
+  companies: (r: Row): Company => ({ id: r.id, name: String(r.name), color: String(r.color) }),
+  groups: (r: Row): Group => ({ id: r.id, name: String(r.name), companyId: (r.company_id as string) ?? null, hatch: r.hatch as Group['hatch'], x: +r.x!, y: +r.y!, w: +r.w!, h: +r.h! }),
   thoughts: (r: Row): Thought => ({
     id: r.id, no: Number(r.no), title: String(r.title), layerId: (r.layer_id as string) ?? null, groupId: (r.group_id as string) ?? null,
     x: Number(r.x), y: Number(r.y), origin: opt(r.origin), tools: opt(r.tools), howTo: opt(r.how_to), hotlink: opt(r.hotlink),
@@ -31,8 +33,7 @@ export const fromRow = {
   links: (r: Row): Link => ({ id: r.id, from: String(r.from_id), to: String(r.to_id), type: r.type as Link['type'], note: opt(r.note) }),
 };
 
-const listOf = (ws: Workspace, t: Table): { id: string }[] =>
-  t === 'layers' ? ws.layers : t === 'groups' ? ws.groups : t === 'thoughts' ? ws.thoughts : ws.links;
+const listOf = (ws: Workspace, t: Table): { id: string }[] => (ws[t] as { id: string }[] | undefined) ?? [];
 
 export function rowsOf(ws: Workspace, t: Table): Row[] {
   return listOf(ws, t).map(x => (toRow[t] as (v: unknown) => Row)(x));
@@ -81,8 +82,8 @@ export type RemoteChange =
 /** ใส่การเปลี่ยนแปลงจากเครื่องอื่นลงใน workspace (คืนค่าใหม่ ไม่แก้ของเดิม) */
 export function applyChange(ws: Workspace, c: RemoteChange): Workspace {
   if (c.kind === 'meta') return { ...ws, name: c.name, nextNo: Math.max(ws.nextNo, c.nextNo) };
-  const key = c.table === 'layers' ? 'layers' : c.table === 'groups' ? 'groups' : c.table === 'thoughts' ? 'thoughts' : 'links';
-  const list = ws[key] as { id: string }[];
+  const key = c.table;
+  const list = (ws[key] as { id: string }[] | undefined) ?? [];
   let out: { id: string }[];
   if (c.kind === 'delete') out = list.filter(x => x.id !== c.id);
   else {
@@ -108,6 +109,7 @@ export function buildWorkspace(meta: { name: string; next_no: number }, rows: Re
     version: 1, name: meta.name,
     nextNo: Math.max(meta.next_no, ...thoughts.map(t => t.no + 1), 1),
     layers: rows.layers.map(fromRow.layers).sort((a, b) => a.order - b.order),
+    companies: (rows.companies ?? []).map(fromRow.companies),
     groups: rows.groups.map(fromRow.groups),
     thoughts, links: rows.links.map(fromRow.links),
   };

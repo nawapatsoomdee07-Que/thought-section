@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage, type StateStorage } from 'zustand/middleware';
-import type { Group, Layer, Link, LinkType, Thought, View, Workspace } from './types';
-import { HATCHES, LAYER_COLORS, emptyWorkspace, freeGroupRect, freeSpot, groupAt, templateB, uid } from './model';
+import type { Company, Group, Layer, Link, LinkType, Thought, View, Workspace } from './types';
+import { COMPANY_COLORS, HATCHES, LAYER_COLORS, emptyWorkspace, freeGroupRect, freeSpot, groupAt, templateB, uid } from './model';
 import { sampleWorkspace } from './sample';
 import { toast } from './ui';
 
@@ -50,8 +50,13 @@ interface Actions {
   updateLayer(id: string, patch: Partial<Layer>): void;
   moveLayer(id: string, dir: -1 | 1): void;
   deleteLayer(id: string): void;
+  // companies (ย่าน)
+  addCompany(name: string): string;
+  updateCompany(id: string, patch: Partial<Company>): void;
+  deleteCompany(id: string): void;
+  setGroupCompany(groupId: string, companyId: string | null): void;
   // groups
-  addGroup(name: string): string;
+  addGroup(name: string, companyId?: string | null): string;
   updateGroup(id: string, patch: Partial<Group>, commit?: boolean): void;
   dragGroup(id: string, dx: number, dy: number): void;
   deleteGroup(id: string): void;
@@ -205,9 +210,22 @@ export const useStore = create<State>()(persist((set, get) => {
       if (s.planLayer === id) set({ planLayer: [...s.ws.layers].sort((a, b) => a.order - b.order)[0]?.id ?? null });
     },
 
-    addGroup: name => {
+    addCompany: name => {
+      const id = uid('C');
+      mut(ws => { ws.companies.push({ id, name, color: COMPANY_COLORS[ws.companies.length % COMPANY_COLORS.length] }); });
+      return id;
+    },
+    updateCompany: (id, patch) => mut(ws => { const c = ws.companies.find(x => x.id === id); if (c) Object.assign(c, patch); }),
+    deleteCompany: id => mut(ws => {
+      // ลบบริษัทแล้ว อาคารยังอยู่ แค่ไม่สังกัดบริษัท
+      ws.companies = ws.companies.filter(c => c.id !== id);
+      ws.groups.forEach(g => { if (g.companyId === id) g.companyId = null; });
+    }),
+    setGroupCompany: (groupId, companyId) => mut(ws => { const g = ws.groups.find(x => x.id === groupId); if (g) g.companyId = companyId; }),
+
+    addGroup: (name, companyId = null) => {
       const id = uid('G');
-      mut(ws => { ws.groups.push({ id, name, hatch: HATCHES[ws.groups.length % HATCHES.length], ...freeGroupRect(ws) }); });
+      mut(ws => { ws.groups.push({ id, name, companyId, hatch: HATCHES[ws.groups.length % HATCHES.length], ...freeGroupRect(ws) }); });
       return id;
     },
     updateGroup: (id, patch, commit = true) => mut(ws => {
@@ -241,6 +259,12 @@ export const useStore = create<State>()(persist((set, get) => {
 }, {
   name: 'thought-section:v1',
   storage: createJSONStorage(() => safeStorage),
+  // งานที่เซฟไว้ก่อนมีเรื่องบริษัท: เติมช่องที่ขาดให้ ไม่ให้แอปพัง
+  merge: (persisted, current) => {
+    const p = (persisted ?? {}) as Partial<State>;
+    const ws = p.ws ? { ...p.ws, companies: p.ws.companies ?? [] } : current.ws;
+    return { ...current, ...p, ws };
+  },
   partialize: s => ({ ws: s.ws, view: s.view, planLayer: s.planLayer, expanded: s.expanded, started: s.started, tourDone: s.tourDone, focusDepth: s.focusDepth }),
 }));
 

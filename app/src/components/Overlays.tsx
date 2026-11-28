@@ -17,7 +17,8 @@ const where = (ws: Workspace, t: Thought) => {
   if (!t.layerId) return 'โต๊ะร่าง';
   const l = ws.layers.find(x => x.id === t.layerId)!;
   const g = ws.groups.find(x => x.id === t.groupId);
-  return `${levelLabel(l)} ${l.name}${g ? ' · ' + g.name : ''}`;
+  const c = g?.companyId ? ws.companies.find(x => x.id === g.companyId) : null;
+  return `${levelLabel(l)} ${l.name}${g ? ' · ' + g.name : ''}${c ? ' · ' + c.name : ''}`;
 };
 
 /** หลังลากเส้นในแปลน: เลือกว่าเส้นนี้หมายถึงอะไร */

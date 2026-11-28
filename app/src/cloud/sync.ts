@@ -157,7 +157,11 @@ export async function openWorkspace(id: string, role: Role) {
     useCloud.setState({ peers });
   });
   ch.subscribe(async st => {
-    if (st === 'SUBSCRIBED') await ch.track({ email: useCloud.getState().email ?? '' });
+    if (st === 'SUBSCRIBED') {
+      await ch.track({ email: useCloud.getState().email ?? '' });
+      // ช่องเรียลไทม์เพิ่งต่อติด: ดึงซ้ำหนึ่งครั้ง กันพลาดสิ่งที่เกิดระหว่างโหลดกับต่อติด
+      resync().catch(() => setStatus('offline'));
+    }
     // หลุดแล้วกลับมาเชื่อมใหม่: โหลดใหม่ทั้งชุดเพื่อไม่พลาดสิ่งที่เกิดระหว่างหลุด
     if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') setStatus('offline');
   });

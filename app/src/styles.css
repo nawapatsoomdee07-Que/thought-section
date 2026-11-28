@@ -95,6 +95,17 @@ kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--rule-2)
 .grow svg { width: 22px; height: 15px }
 .grow .nm { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .grow .ct { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3) }
+.cblock + .cblock { margin-top: 6px }
+.crow { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 6px 4px 8px; border-radius: 4px; min-height: 32px }
+.crow:hover { background: rgba(45, 42, 37, .04) }
+.crow .nm { font-family: var(--mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.crow.none { grid-template-columns: 1fr } .crow.none .nm { color: var(--ink-3) }
+.crow:hover .rowtools, .crow:focus-within .rowtools { display: flex } .crow:hover .ct, .crow:focus-within .ct { display: none }
+.crow .ct { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3) }
+.cdot { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--rule-2) }
+.grow.in { margin-left: 14px; border-left: 1px solid var(--rule-2); border-radius: 0 4px 4px 0 }
+.rowtools select.move { color: var(--ink-2); width: auto; max-width: 80px; border: 1px solid var(--rule-2); border-radius: 3px; height: 22px; padding: 0 2px; appearance: auto }
+.addrow { display: flex; gap: 6px } .addrow .addbtn { flex: 1 }
 .leg { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; padding: 4px 8px }
 .leg svg, .ls { width: 44px; height: 10px; display: block }
 .leg b { font-weight: 500; font-size: 13px }
@@ -195,6 +206,7 @@ kbd { font-family: var(--mono); font-size: 10px; border: 1px solid var(--rule-2)
 .ll { font-family: var(--mono); font-size: 10.5px; color: var(--ink-2); letter-spacing: .06em; white-space: nowrap; transform: translateX(-100%); pointer-events: none; user-select: none }
 .ll b { font-family: var(--serif); font-size: 16px; font-weight: 600; color: var(--ink); letter-spacing: 0; margin-left: 6px }
 .bl { font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em; color: var(--ink); white-space: nowrap; background: var(--desk); padding: 1px 5px; border: 1px solid var(--ink); pointer-events: none; user-select: none }
+.cl { font-family: var(--mono); font-size: 11px; letter-spacing: .18em; color: var(--ink-2); white-space: nowrap; background: rgba(248, 247, 243, .85); padding: 2px 7px; border-left: 4px solid; pointer-events: none; user-select: none; transform: translateY(6px) }
 .axon-empty { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) }
 
 /* ───────── tray ───────── */

@@ -33,7 +33,7 @@ docker run -d --name sb-auth --network host \
   -e GOTRUE_RATE_LIMIT_EMAIL_SENT=1000 \
   supabase/gotrue:v2.164.0 >/dev/null
 until curl -sf http://127.0.0.1:9999/health >/dev/null; do sleep 1; done
-su postgres -c "psql -q -p 54322 -v ON_ERROR_STOP=1" < ../migrations/20261128000000_init.sql
+for f in ../migrations/*.sql; do su postgres -c "psql -q -p 54322 -v ON_ERROR_STOP=1" < "$f"; done
 su postgres -c "psql -q -p 54322 -c \"notify pgrst, 'reload schema'\""
 docker run -d --name sb-rest --network host -e PGRST_SERVER_PORT=3000 \
   -e PGRST_DB_URI="postgres://authenticator:postgres@127.0.0.1:54322/postgres" -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \

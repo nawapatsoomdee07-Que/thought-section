@@ -72,6 +72,14 @@ async function linkFor(email) {
   await ed.fill('#quick', 'จากทีม: ปฏิทินกลาง'); await ed.press('#quick', 'Enter');
   ok(await waitFor(async () => (await draftTitles(jay)).some(t => t.includes('จากทีม: ปฏิทินกลาง'))), 'ทีมเพิ่มความคิด พี่เจเห็นทันที (เรียลไทม์)');
 
+  // บริษัท → อาคาร ซิงก์ข้ามเครื่อง
+  await jay.getByRole('button', { name: '+ เพิ่มบริษัท' }).click(); await jay.keyboard.type('CON INFINI'); await jay.keyboard.press('Enter');
+  await jay.locator('.crow', { hasText: 'CON INFINI' }).hover();
+  await jay.locator('.crow', { hasText: 'CON INFINI' }).getByRole('button', { name: /เพิ่มอาคารใน/ }).click();
+  await jay.keyboard.type('Procurement'); await jay.keyboard.press('Enter');
+  ok(await waitFor(async () => (await ed.locator('.crow', { hasText: 'CON INFINI' }).count()) === 1 && (await ed.locator('.grow', { hasText: 'Procurement' }).count()) === 1), 'พี่เจเพิ่มบริษัทและอาคาร อีกเครื่องเห็นทันที');
+  await jay.keyboard.press('Escape');
+
   // พี่เจจัดลงชั้น → อีกคนเห็นย้าย
   await jay.locator('.scrap', { hasText: 'ระบบจองห้องประชุม' }).click();
   await jay.locator('.bp select').first().selectOption({ label: 'L1 Program' });

@@ -61,7 +61,11 @@ export function Blueprint() {
               else s.setThoughtGroup(t.id, g);
             }} disabled={!ws.groups.length}>
               <option value="">{ws.groups.length ? 'ไม่สังกัดอาคาร' : 'ยังไม่มีอาคาร'}</option>
-              {ws.groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+              {ws.companies.map(c => {
+                const gs = ws.groups.filter(g => g.companyId === c.id);
+                return gs.length ? <optgroup key={c.id} label={c.name}>{gs.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}</optgroup> : null;
+              })}
+              {ws.groups.filter(g => !g.companyId || !ws.companies.some(c => c.id === g.companyId)).map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
             </select>
           </label>
         </div>

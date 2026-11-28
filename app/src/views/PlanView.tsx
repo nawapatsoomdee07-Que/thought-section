@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { focusOf, linksOf, useStore } from '../store';
-import { LINK, code, levelLabel, plateSize, sortedLayers } from '../model';
+import { LINK, code, districtOf, levelLabel, plateSize, sortedLayers } from '../model';
 import type { Thought } from '../types';
 import { SheetDefs, toast } from '../ui';
 import { useOverlay } from '../components/Overlays';
@@ -205,6 +205,17 @@ export function PlanView() {
           <rect x="0" y="0" width="50" height="5" fill="#2D2A25" /><rect x="50" y="0" width="50" height="5" fill="none" stroke="#2D2A25" />
           <text x="108" y="6" fontSize="9.5" fill="#8C8579">10 หน่วย</text>
         </g>
+
+        {/* ย่านบริษัท: พื้นสีอ่อนครอบทุกอาคารของบริษัทเดียวกัน */}
+        {ws.companies.map(c => {
+          const d = districtOf(ws, c.id); if (!d) return null;
+          return (
+            <g key={c.id} pointerEvents="none">
+              <rect x={d.x * U} y={d.y * U} width={d.w * U} height={d.h * U} rx="6" fill={c.color} fillOpacity=".38" stroke={c.color} strokeWidth="1.5" />
+              <text x={d.x * U + 12} y={(d.y + d.h) * U - 14} className="mono" fontSize="11" letterSpacing="2.5" fill="#5C564C">{c.name.toUpperCase()}</text>
+            </g>
+          );
+        })}
 
         {/* อาคาร */}
         {ws.groups.map(g => (

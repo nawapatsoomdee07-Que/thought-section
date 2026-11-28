@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "CON INFINI · ระบบโปรแกรม (ตัวอย่างตามต้นแบบพี่เจ)",
+  "name": "กลุ่ม INFINI · ระบบโปรแกรม (ตัวอย่างตามต้นแบบพี่เจ)",
   "nextNo": 27,
   "layers": [
     {
@@ -34,10 +34,33 @@
       "order": 4
     }
   ],
+  "companies": [
+    {
+      "id": "C1",
+      "name": "CON INFINI",
+      "color": "#C9B994"
+    },
+    {
+      "id": "C2",
+      "name": "INFINI A.I.",
+      "color": "#A9B8A2"
+    },
+    {
+      "id": "C3",
+      "name": "INFINI DESTECH",
+      "color": "#B9AABB"
+    },
+    {
+      "id": "C4",
+      "name": "INFINI CHATIA",
+      "color": "#A8B4BF"
+    }
+  ],
   "groups": [
     {
       "id": "G1",
       "name": "Project Hub",
+      "companyId": "C1",
       "hatch": "diag",
       "x": 4,
       "y": 4,
@@ -47,6 +70,7 @@
     {
       "id": "G2",
       "name": "Procurement",
+      "companyId": "C1",
       "hatch": "dots",
       "x": 36,
       "y": 4,
@@ -56,6 +80,7 @@
     {
       "id": "G3",
       "name": "Site Control",
+      "companyId": "C1",
       "hatch": "horiz",
       "x": 68,
       "y": 4,
